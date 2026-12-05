@@ -1,0 +1,6 @@
+{
+  "name": "Silicon Egypt: Chronicles of the Halo",
+  "description": "A 3D cyberpunk-fantasy action adventure game featuring magic, fluid staff combat, loot forging, and a multi-branch skill tree.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { PLAYER_PORTRAIT_URL } from '../data/gameData';
+
+interface TitleScreenProps {
+  onStart: () => void;
+}
+
+export function TitleScreen({ onStart }: TitleScreenProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-12 pointer-events-none bg-gradient-to-r from-[#060913]/92 via-[#060913]/55 to-transparent">
+      {/* Top quiet header */}
+      <div className="flex items-center justify-between text-xs tracking-wider text-slate-400">
+        <span>Silicon Egypt · Sector 01</span>
+        <span>3D Cyber-Fantasy Action Adventure</span>
+      </div>
+
+      {/* Left-aligned Hero Lockup leaving center/right open for live 3D character orbit */}
+      <div className="max-w-lg pointer-events-auto">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="relative w-20 h-24 rounded-lg overflow-hidden border border-cyan-400/50 bg-[#0b1222] shrink-0 shadow-lg">
+            {!imgFailed ? (
+              <img
+                src={PLAYER_PORTRAIT_URL}
+                alt="Princess of Silicon Egypt wielding the Cyber-Trident Staff"
+                referrerPolicy="no-referrer"
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover object-top"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cyan-950 to-amber-950 text-cyan-300 text-xs font-display">
+                HALO
+              </div>
+            )}
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-cyan-300 tracking-wide mb-1">
+              Princess of Silicon Egypt
+            </p>
+            <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-amber-50 leading-none text-balance">
+              SILICON EGYPT
+            </h1>
+            <p className="font-display text-sm md:text-base text-amber-300/90 mt-1.5 tracking-wide">
+              Chronicles of the Halo
+            </p>
+          </div>
+        </div>
+
+        {/* Bespoke inline SVG Divider & Emblem */}
+        <svg viewBox="0 0 360 22" className="w-72 h-5 mb-5" aria-hidden="true">
+          <line x1="0" y1="11" x2="148" y2="11" stroke="rgba(34,211,238,0.45)" strokeWidth="1.5" />
+          <polygon points="180,2 192,11 180,20 168,11" fill="none" stroke="#fbbf24" strokeWidth="1.8" />
+          <circle cx="180" cy="11" r="3" fill="#22d3ee" />
+          <line x1="212" y1="11" x2="360" y2="11" stroke="rgba(245,158,11,0.45)" strokeWidth="1.5" />
+        </svg>
+
+        <p className="text-sm md:text-base text-slate-300 leading-relaxed mb-7 max-w-md">
+          Wield the Cyber-Trident Staff across circuit-etched desert dunes. Chain fluid staff strikes, unleash arcane binary spells, forge mythic relics, and shatter the Crimson Rift legions.
+        </p>
+
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={onStart}
+            className="px-7 py-3.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-display font-bold text-base tracking-wide transition-all cursor-pointer shadow-lg shadow-cyan-500/20"
+          >
+            Enter the Rift
+          </button>
+          <span className="text-xs text-slate-400">Press Enter or Space</span>
+        </div>
+      </div>
+
+      {/* Single flat control-hint line */}
+      <div className="text-xs text-slate-300/90 tracking-wide">
+        WASD Move · Click / J Staff Combo · 1–4 Magic · Space Dash · Q / R / F Items · I Gear · K Skills · Esc Pause
+      </div>
+    </div>
+  );
+}
