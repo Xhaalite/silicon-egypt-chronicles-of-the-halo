@@ -157,3 +157,26 @@ export interface PlayerProgressState {
   xp: number;
   xpToNext: number;
 }
+
+export interface GameSaveData {
+  id: string;
+  name: string;
+  savedAt: string;
+  progress: PlayerProgressState;
+  hp: number;
+  mana: number;
+  shield: number;
+  playerPosition: { x: number; z: number };
+  wave: number;
+  score: number;
+  kills: number;
+}
+
+export interface HighScoreEntry {
+  id: string;
+  name: string;
+  score: number;
+  wave: number;
+  kills: number;
+  achievedAt: string;
+}

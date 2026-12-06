@@ -6,8 +6,10 @@ import type { ConsumableType, HudSnapshot, PlayerProgressState, SpellId } from '
 interface GameHudProps {
   hud: HudSnapshot;
   progress: PlayerProgressState;
-  muted: boolean;
-  onToggleMute: () => void;
+  musicEnabled: boolean;
+  volume: number;
+  onToggleMusic: () => void;
+  onVolumeChange: (volume: number) => void;
   onPause: () => void;
   onOpenInventory: () => void;
   onOpenSkills: () => void;
@@ -18,8 +20,10 @@ interface GameHudProps {
 export function GameHud({
   hud,
   progress,
-  muted,
-  onToggleMute,
+  musicEnabled,
+  volume,
+  onToggleMusic,
+  onVolumeChange,
   onPause,
   onOpenInventory,
   onOpenSkills,
@@ -181,12 +185,25 @@ export function GameHud({
           <div className="flex items-center gap-1.5 pointer-events-auto">
             <button
               type="button"
-              onClick={onToggleMute}
-              title={muted ? 'Unmute Audio' : 'Mute Audio'}
+              onClick={onToggleMusic}
+              title={musicEnabled ? 'Turn music off' : 'Turn music on'}
               className="w-9 h-9 rounded-lg bg-[#090e1a]/90 border border-slate-700/80 hover:border-cyan-400/70 flex items-center justify-center text-slate-200 cursor-pointer"
             >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {musicEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
+            <label className="flex h-9 items-center gap-1 rounded-lg border border-slate-700/80 bg-[#090e1a]/90 px-2">
+              <Volume2 className="h-3.5 w-3.5 text-slate-300" />
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={volume}
+                onChange={(event) => onVolumeChange(Number(event.target.value))}
+                aria-label="Game volume"
+                className="w-20 accent-cyan-400"
+              />
+            </label>
             <button
               type="button"
               onClick={onPause}

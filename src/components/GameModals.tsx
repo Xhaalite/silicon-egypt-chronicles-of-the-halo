@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GamePhase, HudSnapshot } from '../types/game';
 
 interface GameModalsProps {
@@ -6,6 +7,8 @@ interface GameModalsProps {
   onResume: () => void;
   onRestart: () => void;
   onContinueEndless: () => void;
+  onSave: (name: string) => void;
+  onMainMenu: () => void;
 }
 
 export function GameModals({
@@ -14,7 +17,10 @@ export function GameModals({
   onResume,
   onRestart,
   onContinueEndless,
+  onSave,
+  onMainMenu,
 }: GameModalsProps) {
+  const [saveName, setSaveName] = useState('');
   if (phase !== 'paused' && phase !== 'gameover' && phase !== 'victory') {
     return null;
   }
@@ -45,6 +51,30 @@ export function GameModals({
               >
                 Restart Run
               </button>
+              <form
+                className="flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = saveName.trim();
+                  if (name) onSave(name);
+                }}
+              >
+                <input
+                  value={saveName}
+                  onChange={(event) => setSaveName(event.target.value)}
+                  maxLength={32}
+                  placeholder="Name this save"
+                  aria-label="Saved game name"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+                />
+                <button
+                  type="submit"
+                  disabled={!saveName.trim()}
+                  className="rounded-lg border border-cyan-500/60 px-3 py-2 text-sm text-cyan-200 hover:bg-cyan-950 disabled:opacity-40 cursor-pointer"
+                >
+                  Save
+                </button>
+              </form>
             </div>
           </>
         )}
@@ -92,6 +122,24 @@ export function GameModals({
               </button>
             </div>
           </>
+        )}
+        {phase !== 'paused' && (
+          <button
+            type="button"
+            onClick={onMainMenu}
+            className="mt-3 w-full py-2.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-200 text-sm font-medium cursor-pointer"
+          >
+            Main Menu
+          </button>
+        )}
+        {phase === 'paused' && (
+          <button
+            type="button"
+            onClick={onMainMenu}
+            className="mt-3 w-full py-2.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-200 text-sm font-medium cursor-pointer"
+          >
+            Return to Main Menu
+          </button>
         )}
       </div>
     </div>

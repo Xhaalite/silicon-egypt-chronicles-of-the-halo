@@ -1,12 +1,30 @@
 import { useState } from 'react';
 import { PLAYER_PORTRAIT_URL } from '../data/gameData';
+import type { GameSaveData, HighScoreEntry } from '../types/game';
 
 interface TitleScreenProps {
   onStart: () => void;
+  saves: GameSaveData[];
+  highScores: HighScoreEntry[];
+  musicEnabled: boolean;
+  volume: number;
+  onLoad: (save: GameSaveData) => void;
+  onToggleMusic: () => void;
+  onVolumeChange: (volume: number) => void;
 }
 
-export function TitleScreen({ onStart }: TitleScreenProps) {
+export function TitleScreen({
+  onStart,
+  saves,
+  highScores,
+  musicEnabled,
+  volume,
+  onLoad,
+  onToggleMusic,
+  onVolumeChange,
+}: TitleScreenProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [showScores, setShowScores] = useState(false);
 
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-12 pointer-events-none bg-gradient-to-r from-[#060913]/92 via-[#060913]/55 to-transparent">
@@ -60,7 +78,7 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
           Wield the Cyber-Trident Staff across circuit-etched desert dunes. Chain fluid staff strikes, unleash arcane binary spells, forge mythic relics, and shatter the Crimson Rift legions.
         </p>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onStart}
@@ -68,7 +86,79 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
           >
             Enter the Rift
           </button>
-          <span className="text-xs text-slate-400">Press Enter or Space</span>
+          <button
+            type="button"
+            onClick={() => setShowScores((current) => !current)}
+            className="px-4 py-3 rounded-lg border border-slate-600 hover:border-amber-400 text-slate-200 text-sm cursor-pointer"
+          >
+            {showScores ? 'Back' : 'High Scores'}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMusic}
+            className="px-4 py-3 rounded-lg border border-slate-600 hover:border-cyan-400 text-slate-200 text-sm cursor-pointer"
+          >
+            Music: {musicEnabled ? 'On' : 'Off'}
+          </button>
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            Volume
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={volume}
+              onChange={(event) => onVolumeChange(Number(event.target.value))}
+              aria-label="Game volume"
+              className="w-24 accent-cyan-400"
+            />
+          </label>
+        </div>
+
+        <div className="mt-5 max-w-md rounded-xl border border-slate-700/80 bg-[#090e1a]/90 p-4">
+          {showScores ? (
+            <>
+              <h2 className="font-display text-lg font-bold text-amber-200 mb-3">Hall of Champions</h2>
+              {highScores.length === 0 ? (
+                <p className="text-sm text-slate-400">No completed runs yet.</p>
+              ) : (
+                <ol className="space-y-2">
+                  {highScores.slice(0, 10).map((entry, index) => (
+                    <li key={entry.id} className="flex justify-between gap-4 text-sm">
+                      <span className="text-slate-200">{index + 1}. {entry.name}</span>
+                      <span className="font-mono-num text-cyan-300">{entry.score}</span>
+                      <span className="text-slate-400">Wave {entry.wave}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-lg font-bold text-cyan-200 mb-3">Saved Adventures</h2>
+              {saves.length === 0 ? (
+                <p className="text-sm text-slate-400">No saved games yet. Save a run from the pause menu.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {saves.map((save) => (
+                    <li key={save.id} className="flex items-center justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-slate-100">{save.name}</span>
+                        <span className="text-xs text-slate-400">Wave {save.wave} · Score {save.score}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onLoad(save)}
+                        className="shrink-0 rounded-md bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-300 cursor-pointer"
+                      >
+                        Load
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
         </div>
       </div>
 

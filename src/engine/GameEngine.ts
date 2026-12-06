@@ -16,6 +16,7 @@ import type {
   EnemyKind,
   FloatingDamageText,
   GamePhase,
+  GameSaveData,
   GearItem,
   HudSnapshot,
   ItemEffectId,
@@ -417,6 +418,52 @@ export class GameEngine {
     this.pushHudSnapshot();
   }
 
+  public saveGame(name: string): GameSaveData {
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      savedAt: new Date().toISOString(),
+      progress: this.cloneProgress(),
+      hp: this.hp,
+      mana: this.mana,
+      shield: this.shield,
+      playerPosition: { x: this.playerPos.x, z: this.playerPos.z },
+      wave: this.wave,
+      score: this.score,
+      kills: this.kills,
+    };
+  }
+
+  public loadGame(save: GameSaveData) {
+    this.resetRun();
+    this.progress = {
+      ...save.progress,
+      equipped: { ...save.progress.equipped },
+      bag: [...save.progress.bag],
+      consumables: { ...save.progress.consumables },
+      skills: { ...save.progress.skills },
+    };
+    this.recomputeStats(true);
+    this.hp = Math.max(1, Math.min(this.stats.maxHp, save.hp));
+    this.mana = Math.max(0, Math.min(this.stats.maxMana, save.mana));
+    this.shield = Math.max(0, save.shield);
+    this.playerPos.set(save.playerPosition.x, 0, save.playerPosition.z);
+    this.score = save.score;
+    this.kills = save.kills;
+    this.phase = 'playing';
+    soundSynth.playMusic();
+    this.startWave(Math.max(1, save.wave));
+    this.onProgressUpdate(this.cloneProgress());
+    this.pushHudSnapshot();
+  }
+
+  public returnToTitle() {
+    this.phase = 'title';
+    this.keysHeld.clear();
+    soundSynth.stopMusic();
+    this.pushHudSnapshot();
+  }
+
   public pauseGame() {
     if (this.phase === 'playing') {
       this.phase = 'paused';
@@ -452,10 +499,18 @@ export class GameEngine {
     }
   }
 
-  public toggleMute(): boolean {
-    const next = !soundSynth.isMuted();
-    soundSynth.setMuted(next);
+  public toggleMusic(): boolean {
+    const next = !soundSynth.isMusicEnabled();
+    soundSynth.setMusicEnabled(next);
     return next;
+  }
+
+  public setMusicEnabled(enabled: boolean) {
+    soundSynth.setMusicEnabled(enabled);
+  }
+
+  public setVolume(volume: number) {
+    soundSynth.setVolume(volume);
   }
 
   public equipItem(itemId: string) {

@@ -6,9 +6,57 @@ import { SkillTreeModal } from './components/SkillTreeModal';
 import { TitleScreen } from './components/TitleScreen';
 import { createInitialProgress } from './data/gameData';
 import { GameEngine } from './engine/GameEngine';
-import type { HudSnapshot, PlayerProgressState } from './types/game';
+import type { GameSaveData, GamePhase, HighScoreEntry, HudSnapshot, PlayerProgressState } from './types/game';
 
 type ActiveDrawer = 'none' | 'inventory' | 'skills';
+
+const SAVES_KEY = 'silicon-egypt:saves';
+const SCORES_KEY = 'silicon-egypt:high-scores';
+const SETTINGS_KEY = 'silicon-egypt:audio-settings';
+
+function isGameSave(value: unknown): value is GameSaveData {
+  if (!value || typeof value !== 'object') return false;
+  const save = value as Partial<GameSaveData>;
+  return typeof save.id === 'string'
+    && typeof save.name === 'string'
+    && typeof save.savedAt === 'string'
+    && !!save.progress
+    && typeof save.progress === 'object'
+    && !!save.progress.equipped
+    && !!save.progress.consumables
+    && !!save.playerPosition
+    && Number.isFinite(save.hp)
+    && Number.isFinite(save.mana)
+    && Number.isFinite(save.shield)
+    && Number.isFinite(save.playerPosition.x)
+    && Number.isFinite(save.playerPosition.z)
+    && Number.isFinite(save.wave)
+    && Number.isFinite(save.score)
+    && Number.isFinite(save.kills);
+}
+
+function loadCollection<T>(key: string, isEntry: (value: unknown) => value is T): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter(isEntry) : [];
+  } catch (error) {
+    console.error(`Unable to load ${key} from local storage:`, error);
+    return [];
+  }
+}
+
+function isHighScore(value: unknown): value is HighScoreEntry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Partial<HighScoreEntry>;
+  return typeof entry.id === 'string'
+    && typeof entry.name === 'string'
+    && typeof entry.achievedAt === 'string'
+    && Number.isFinite(entry.score)
+    && Number.isFinite(entry.wave)
+    && Number.isFinite(entry.kills);
+}
 
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
@@ -17,13 +65,36 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [progress, setProgress] = useState<PlayerProgressState>(() => createInitialProgress());
   const [drawer, setDrawer] = useState<ActiveDrawer>('none');
-  const [muted, setMuted] = useState(false);
+  const [saves, setSaves] = useState<GameSaveData[]>(() => loadCollection(SAVES_KEY, isGameSave));
+  const [highScores, setHighScores] = useState<HighScoreEntry[]>(() => loadCollection(SCORES_KEY, isHighScore));
+  const [storageNotice, setStorageNotice] = useState('');
+  const [musicEnabled, setMusicEnabled] = useState(() => {
+    try {
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as { musicEnabled?: unknown };
+      return typeof settings.musicEnabled === 'boolean' ? settings.musicEnabled : true;
+    } catch (error) {
+      console.error('Unable to load audio settings:', error);
+      return true;
+    }
+  });
+  const [volume, setVolume] = useState(() => {
+    try {
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as { volume?: unknown };
+      return typeof settings.volume === 'number' && Number.isFinite(settings.volume)
+        ? Math.max(0, Math.min(1, settings.volume))
+        : 0.7;
+    } catch (error) {
+      console.error('Unable to load audio settings:', error);
+      return 0.7;
+    }
+  });
 
   const drawerRef = useRef<ActiveDrawer>('none');
   drawerRef.current = drawer;
 
   const phaseRef = useRef(hud?.phase ?? 'title');
   phaseRef.current = hud?.phase ?? 'title';
+  const recordedRunRef = useRef('');
 
   useEffect(() => {
     const mount = canvasMountRef.current;
@@ -35,12 +106,25 @@ export default function App() {
       (prog) => setProgress(prog),
     );
     engineRef.current = engine;
+    engine.setVolume(volume);
+    engine.setMusicEnabled(musicEnabled);
 
     return () => {
       engine.dispose();
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setMusicEnabled(musicEnabled);
+    engineRef.current?.setVolume(volume);
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ musicEnabled, volume }));
+    } catch (error) {
+      console.error('Unable to save audio settings:', error);
+      setStorageNotice('Audio settings could not be saved in this browser.');
+    }
+  }, [musicEnabled, volume]);
 
   const openDrawer = useCallback((next: ActiveDrawer) => {
     const eng = engineRef.current;
@@ -63,12 +147,56 @@ export default function App() {
     engineRef.current?.resumeGame();
   }, []);
 
+  const saveGame = useCallback((name: string) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const saved = engine.saveGame(name.trim());
+    const next = [saved, ...saves].slice(0, 20);
+    try {
+      localStorage.setItem(SAVES_KEY, JSON.stringify(next));
+      setSaves(next);
+      setStorageNotice(`Saved "${saved.name}".`);
+    } catch (error) {
+      console.error('Unable to save game:', error);
+      setStorageNotice('The game could not be saved. Check this browser’s storage settings.');
+    }
+  }, [saves]);
+
+  const loadGame = useCallback((save: GameSaveData) => {
+    setDrawer('none');
+    engineRef.current?.loadGame(save);
+  }, []);
+
+  useEffect(() => {
+    if (!hud || (hud.phase !== 'gameover' && hud.phase !== 'victory')) return;
+    const runKey = `${hud.phase}:${hud.score}:${hud.wave}:${hud.kills}`;
+    if (recordedRunRef.current === runKey) return;
+    recordedRunRef.current = runKey;
+    const entry: HighScoreEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: 'Silicon Princess',
+      score: hud.score,
+      wave: hud.wave,
+      kills: hud.kills,
+      achievedAt: new Date().toISOString(),
+    };
+    const next = [...highScores, entry].sort((a, b) => b.score - a.score).slice(0, 10);
+    try {
+      localStorage.setItem(SCORES_KEY, JSON.stringify(next));
+      setHighScores(next);
+    } catch (error) {
+      console.error('Unable to save high score:', error);
+      setStorageNotice('The run ended, but its high score could not be saved.');
+    }
+  }, [hud, highScores]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const eng = engineRef.current;
       if (!eng) return;
 
       if (phaseRef.current === 'title') {
+        if (e.target instanceof HTMLElement && e.target.closest('button, input')) return;
         if (e.code === 'Enter' || e.code === 'Space') {
           e.preventDefault();
           eng.startGame();
@@ -108,17 +236,26 @@ export default function App() {
       <div ref={canvasMountRef} className="w-full h-full" />
 
       {hud?.phase === 'title' && (
-        <TitleScreen onStart={() => engineRef.current?.startGame()} />
+        <TitleScreen
+          onStart={() => engineRef.current?.startGame()}
+          saves={saves}
+          highScores={highScores}
+          musicEnabled={musicEnabled}
+          volume={volume}
+          onLoad={loadGame}
+          onToggleMusic={() => setMusicEnabled((enabled) => !enabled)}
+          onVolumeChange={(next) => setVolume(next)}
+        />
       )}
 
       {hud && hud.phase !== 'title' && (
         <GameHud
           hud={hud}
           progress={progress}
-          muted={muted}
-          onToggleMute={() => {
-            if (engineRef.current) setMuted(engineRef.current.toggleMute());
-          }}
+          musicEnabled={musicEnabled}
+          volume={volume}
+          onToggleMusic={() => setMusicEnabled((enabled) => !enabled)}
+          onVolumeChange={(next) => setVolume(next)}
           onPause={() => engineRef.current?.pauseGame()}
           onOpenInventory={() => openDrawer('inventory')}
           onOpenSkills={() => openDrawer('skills')}
@@ -157,7 +294,20 @@ export default function App() {
             engineRef.current?.restartGame();
           }}
           onContinueEndless={() => engineRef.current?.continueEndless()}
+          onSave={saveGame}
+          onMainMenu={() => {
+            setDrawer('none');
+            engineRef.current?.returnToTitle();
+          }}
         />
+      )}
+      {storageNotice && (
+        <div role="status" className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-cyan-500/50 bg-[#090e1a] px-4 py-2 text-sm text-cyan-100 shadow-xl">
+          {storageNotice}
+          <button type="button" onClick={() => setStorageNotice('')} className="ml-3 text-cyan-300 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
       )}
     </div>
   );
