@@ -411,6 +411,7 @@ export class GameEngine {
   public startGame() {
     this.resetRun();
     this.phase = 'playing';
+    soundSynth.playMusic();
     this.startWave(1);
     this.pushHudSnapshot();
   }
@@ -418,6 +419,7 @@ export class GameEngine {
   public pauseGame() {
     if (this.phase === 'playing') {
       this.phase = 'paused';
+      soundSynth.pauseMusic();
       this.keysHeld.clear();
       this.pushHudSnapshot();
     }
@@ -426,6 +428,7 @@ export class GameEngine {
   public resumeGame() {
     if (this.phase === 'paused') {
       this.phase = 'playing';
+      soundSynth.playMusic();
       this.lastTimestamp = performance.now();
       this.pushHudSnapshot();
     }
@@ -434,6 +437,7 @@ export class GameEngine {
   public restartGame() {
     this.resetRun();
     this.phase = 'playing';
+    soundSynth.playMusic();
     this.startWave(1);
     this.pushHudSnapshot();
   }
@@ -441,6 +445,7 @@ export class GameEngine {
   public continueEndless() {
     if (this.phase === 'victory') {
       this.phase = 'playing';
+      soundSynth.playMusic();
       this.startWave(this.wave + 1);
       this.pushHudSnapshot();
     }
@@ -695,6 +700,7 @@ export class GameEngine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     this.unbindEvents();
+    soundSynth.stopMusic();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
       this.container.removeChild(this.renderer.domElement);
@@ -775,6 +781,7 @@ export class GameEngine {
     this.scene.add(rig.root);
 
     const waveScale = 1 + (this.wave - 1) * 0.28;
+    const enemyLevelBonus = Math.floor((this.progress.level - 1) / 3);
     const presets: Record<
       EnemyKind,
       { name: string; hp: number; dmg: number; spd: number; rad: number; rng: number; boss: boolean }
@@ -793,7 +800,7 @@ export class GameEngine {
       },
     };
     const p = presets[kind];
-    const maxHp = Math.round(p.hp * waveScale);
+    const maxHp = Math.round(p.hp * waveScale * (1 + enemyLevelBonus * 0.2));
 
     this.enemies.push({
       id: this.nextEntityId++,
@@ -806,8 +813,10 @@ export class GameEngine {
       yaw: 0,
       hp: maxHp,
       maxHp,
-      damage: Math.round(p.dmg * (1 + (this.wave - 1) * 0.16)),
-      speed: p.spd,
+      damage: Math.round(
+        p.dmg * (1 + (this.wave - 1) * 0.16) * (1 + enemyLevelBonus * 0.12),
+      ),
+      speed: p.spd * (1 + enemyLevelBonus * 0.03),
       radius: p.rad,
       attackRange: p.rng,
       state: 'chase',

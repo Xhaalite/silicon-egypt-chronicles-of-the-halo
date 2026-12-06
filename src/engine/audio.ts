@@ -1,5 +1,6 @@
 class SoundSynth {
   private ctx: AudioContext | null = null;
+  private music: HTMLAudioElement | null = null;
   private muted = false;
 
   private ensureCtx(): AudioContext | null {
@@ -17,10 +18,34 @@ class SoundSynth {
 
   public setMuted(muted: boolean) {
     this.muted = muted;
+    if (this.music) this.music.muted = muted;
   }
 
   public isMuted(): boolean {
     return this.muted;
+  }
+
+  public playMusic() {
+    if (!this.music) {
+      this.music = new Audio('/assets/audio/desert_loops_2_0.mp3');
+      this.music.loop = true;
+      this.music.volume = 0.28;
+    }
+
+    this.music.muted = this.muted;
+    void this.music.play().catch((error: unknown) => {
+      console.error('Unable to play ambient music:', error);
+    });
+  }
+
+  public pauseMusic() {
+    this.music?.pause();
+  }
+
+  public stopMusic() {
+    if (!this.music) return;
+    this.music.pause();
+    this.music.currentTime = 0;
   }
 
   public playSwing(comboStep: number) {

@@ -1,0 +1,8 @@
+Desert Loop (Lo-Fi Remaster)
+
+Author: iamoneabe (audio metadata: Aron Elal)
+Source: https://opengameart.org/content/desert-loop-lo-fi-remaster
+License: CC0 1.0 Universal (Public Domain Dedication)
+License details: https://creativecommons.org/publicdomain/zero/1.0/
+
+Attribution is optional. The track is included locally as desert_loops_2_0.mp3.
