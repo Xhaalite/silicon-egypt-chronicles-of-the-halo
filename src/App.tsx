@@ -154,6 +154,19 @@ export default function App() {
     engineRef.current?.resumeGame();
   }, []);
 
+  const toggleMusic = useCallback(() => {
+    const next = !musicEnabled;
+    setMusicEnabled(next);
+    engineRef.current?.setMusicEnabled(next);
+    if (next) engineRef.current?.startTitleMusic();
+  }, [musicEnabled]);
+
+  const changeVolume = useCallback((next: number) => {
+    setVolume(next);
+    engineRef.current?.setVolume(next);
+    engineRef.current?.startTitleMusic();
+  }, []);
+
   const saveGame = useCallback((name: string) => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -318,8 +331,9 @@ export default function App() {
           musicEnabled={musicEnabled}
           volume={volume}
           onLoad={loadGame}
-          onToggleMusic={() => setMusicEnabled((enabled) => !enabled)}
-          onVolumeChange={(next) => setVolume(next)}
+          onToggleMusic={toggleMusic}
+          onVolumeChange={changeVolume}
+          onActivateMusic={() => engineRef.current?.startTitleMusic()}
         />
       )}
 
@@ -329,8 +343,8 @@ export default function App() {
           progress={progress}
           musicEnabled={musicEnabled}
           volume={volume}
-          onToggleMusic={() => setMusicEnabled((enabled) => !enabled)}
-          onVolumeChange={(next) => setVolume(next)}
+          onToggleMusic={toggleMusic}
+          onVolumeChange={changeVolume}
           onPause={() => engineRef.current?.pauseGame()}
           onOpenInventory={() => openDrawer('inventory')}
           onOpenSkills={() => openDrawer('skills')}

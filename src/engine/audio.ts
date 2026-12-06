@@ -1,4 +1,4 @@
-class SoundSynth {
+export class SoundSynth {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private music: HTMLAudioElement | null = null;

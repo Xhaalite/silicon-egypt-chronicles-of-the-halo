@@ -14,6 +14,7 @@ interface TitleScreenProps {
   onLoad: (save: GameSaveData) => void;
   onToggleMusic: () => void;
   onVolumeChange: (volume: number) => void;
+  onActivateMusic: () => void;
 }
 
 export function TitleScreen({
@@ -28,6 +29,7 @@ export function TitleScreen({
   onLoad,
   onToggleMusic,
   onVolumeChange,
+  onActivateMusic,
 }: TitleScreenProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [showScores, setShowScores] = useState(false);
@@ -41,7 +43,7 @@ export function TitleScreen({
       </div>
 
       {/* Left-aligned Hero Lockup leaving center/right open for live 3D character orbit */}
-      <div className="max-w-lg pointer-events-auto">
+      <div className="max-w-lg pointer-events-auto" onPointerDownCapture={onActivateMusic}>
         <div className="flex items-center gap-4 mb-6">
           <div className="relative w-20 h-24 rounded-lg overflow-hidden border border-cyan-400/50 bg-[#0b1222] shrink-0 shadow-lg">
             {!imgFailed ? (

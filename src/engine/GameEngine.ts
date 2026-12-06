@@ -531,6 +531,12 @@ export class GameEngine {
     soundSynth.setMusicEnabled(enabled);
   }
 
+  public startTitleMusic() {
+    if (this.phase === 'title' && soundSynth.isMusicEnabled()) {
+      soundSynth.playMusic();
+    }
+  }
+
   public setVolume(volume: number) {
     soundSynth.setVolume(volume);
   }

@@ -4,26 +4,42 @@ import type { WorldTextures } from './textures';
 
 export function groundHeightAt(x: number, z: number): number {
   const dist = Math.hypot(x, z);
-  // Central Circuit Nexus
-  if (dist < 16) return 0;
-  // East: Cyber Oasis & Lotus Pool around (28, -18)
-  if (Math.hypot(x - 28, z + 18) < 11.5) return 0;
-  // West: Crimson Binary Rift Canyon around (-30, -16)
-  if (Math.hypot(x + 30, z + 16) < 11.5) return 0;
-  // North: Fallen Tech-Pyramid Plaza around (0, -34)
-  if (Math.hypot(x, z + 34) < 13) return 0.35 * THREE.MathUtils.smoothstep(13 - Math.hypot(x, z + 34), 0, 5);
-  // South: Sunken Temple Colonnade around (0, 31)
-  if (Math.hypot(x, z - 31) < 12) return 0;
-
-  // Radial Golden Causeways stay nearly level
-  if (Math.abs(x) < 3.6 && Math.abs(z) < 36) return 0.04;
-  if (Math.abs(z) < 3.6 && Math.abs(x) < 36) return 0.04;
-
   const blend = THREE.MathUtils.smoothstep(dist, 16, 46);
   const dune =
     Math.sin(x * 0.085) * Math.cos(z * 0.075) * 1.25 +
     Math.sin((x + z) * 0.045) * 0.9;
-  return blend * dune;
+  let height = blend * dune;
+
+  const flatten = (distance: number, radius: number, feather: number) => {
+    const weight = 1 - THREE.MathUtils.smoothstep(distance, radius - feather, radius + feather);
+    height = THREE.MathUtils.lerp(height, 0, weight);
+  };
+
+  // Keep the central arena, landmarks, and their transitions smooth for moving entities.
+  flatten(dist, 16, 2);
+  flatten(Math.hypot(x - 28, z + 18), 11.5, 3);
+  flatten(Math.hypot(x + 30, z + 16), 11.5, 3);
+  flatten(Math.hypot(x, z - 31), 12, 3);
+
+  const pyramidDistance = Math.hypot(x, z + 34);
+  const pyramidHeight = 0.35 * (1 - THREE.MathUtils.smoothstep(pyramidDistance, 8, 13));
+  const pyramidWeight = 1 - THREE.MathUtils.smoothstep(pyramidDistance, 9, 15);
+  height = THREE.MathUtils.lerp(height, pyramidHeight, pyramidWeight);
+
+  const verticalPathDistance = Math.hypot(
+    Math.max(Math.abs(x) - 3.6, 0),
+    Math.max(Math.abs(z) - 36, 0),
+  );
+  const horizontalPathDistance = Math.hypot(
+    Math.max(Math.abs(z) - 3.6, 0),
+    Math.max(Math.abs(x) - 36, 0),
+  );
+  const pathWeight = Math.max(
+    1 - THREE.MathUtils.smoothstep(verticalPathDistance, 0, 2),
+    1 - THREE.MathUtils.smoothstep(horizontalPathDistance, 0, 2),
+  );
+
+  return THREE.MathUtils.lerp(height, 0.04, pathWeight);
 }
 
 export interface PlayerRig {

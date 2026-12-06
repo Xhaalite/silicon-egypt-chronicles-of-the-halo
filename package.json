@@ -7,6 +7,7 @@
     "dev": "vite --port=3000 --host=127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "tsx --test",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

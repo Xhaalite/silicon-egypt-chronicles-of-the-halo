@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { groundHeightAt } from './models';
-import type { WorldTextures } from './textures';
 
 const CHUNK_SIZE = 64;
 const CHUNK_RADIUS = 2;
@@ -44,7 +43,13 @@ export class WorldChunks {
   private centerZ: number | null = null;
   private disposed = false;
 
-  constructor(private readonly scene: THREE.Scene, textures: WorldTextures) {
+  constructor(
+    private readonly scene: THREE.Scene,
+    textures: {
+      desertColor: THREE.Texture;
+      desertEmissive: THREE.Texture;
+    },
+  ) {
     textures.desertColor.repeat.set(4.25, 4.25);
     textures.desertEmissive.repeat.set(4.25, 4.25);
     this.terrainMaterial = new THREE.MeshStandardMaterial({
