@@ -9,12 +9,14 @@ class FakeAudio {
   public volume = 1;
   public currentTime = 0;
   public paused = true;
+  public playCalls = 0;
 
   constructor(public readonly src: string) {
     FakeAudio.instances.push(this);
   }
 
   public play() {
+    this.playCalls += 1;
     this.paused = false;
     return Promise.resolve();
   }
@@ -44,6 +46,8 @@ test('music mute and volume settings apply before and during playback', () => {
     assert.equal(music.muted, true);
     assert.equal(music.volume, 0.14);
     assert.equal(music.loop, true);
+    sound.playMusic();
+    assert.equal(music.playCalls, 1);
 
     sound.setMusicEnabled(true);
     assert.equal(music.muted, false);

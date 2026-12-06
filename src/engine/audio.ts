@@ -58,7 +58,11 @@ export class SoundSynth {
     }
 
     this.music.muted = !this.musicEnabled;
-    void this.music.play().catch((error: unknown) => {
+    if (!this.music.paused) return;
+
+    const music = this.music;
+    void music.play().catch((error: unknown) => {
+      if (error instanceof Error && error.name === 'AbortError' && music.paused) return;
       console.error('Unable to play ambient music:', error);
     });
   }

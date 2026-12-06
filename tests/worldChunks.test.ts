@@ -45,6 +45,8 @@ test('streamed chunks remain bounded across positive and negative boundaries and
 
   chunks.update(-64, 0);
   assert.equal(scene.children.length, 25);
+  chunks.update(1_000_000, -1_000_000);
+  assert.equal(scene.children.length, 25);
   chunks.dispose();
   assert.equal(scene.children.length, 0);
   chunks.dispose();

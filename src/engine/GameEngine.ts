@@ -279,7 +279,7 @@ export class GameEngine {
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
 
     this.renderer.domElement.style.display = 'block';
@@ -482,6 +482,8 @@ export class GameEngine {
   public returnToTitle() {
     this.phase = 'title';
     this.keysHeld.clear();
+    this.isRightDragging = false;
+    this.worldChunks.update(0, 2);
     soundSynth.stopMusic();
     this.pushHudSnapshot();
   }
@@ -827,9 +829,27 @@ export class GameEngine {
     this.playerVel.set(0, 0, 0);
     this.playerYaw = 0;
     this.cameraYaw = 0;
+    this.keysHeld.clear();
+    this.isRightDragging = false;
+    this.attackTimer = 0;
+    this.comboStep = 0;
+    this.comboWindowTimer = 0;
+    this.bufferedAttack = false;
+    this.swingHitIds.clear();
+    this.swingHitChecked = false;
+    this.dashTimer = 0;
+    this.dashCooldownTimer = 0;
+    this.dashBufferTimer = 0;
+    this.dashDir.set(0, 0, -1);
+    this.invulnTimer = 0;
+    this.hitCounterForAegis = 0;
+    this.hitstopTimer = 0;
+    this.camShake = 0;
     this.shield = 0;
     this.overdriveTimer = 0;
     this.sanctuaryTimer = 0;
+    this.sanctuaryTickTimer = 0;
+    this.sanctuaryDome.visible = false;
     this.hackBuffs = { life_leech: 0, rapid_regen: 0, chain_lightning: 0, overclock: 0 };
     for (const tower of this.world.hackTowers) {
       tower.cooldownRemaining = 0;
@@ -839,7 +859,17 @@ export class GameEngine {
     this.score = 0;
     this.kills = 0;
     this.wave = 1;
+    this.waveTransitionTimer = 0;
+    this.spawnTimer = 0;
+    this.enemiesToSpawn = [];
     this.floatingTexts = [];
+    this.recentNotice = null;
+    this.noticeTimer = 0;
+    for (const particle of this.particles) {
+      particle.active = false;
+      particle.life = 0;
+      particle.mesh.visible = false;
+    }
     this.spellCooldowns = { solar_bolt: 0, binary_nova: 0, crimson_firewall: 0, halo_sanctuary: 0 };
     this.onProgressUpdate(this.cloneProgress());
   }

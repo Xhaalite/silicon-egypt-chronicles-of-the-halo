@@ -5,6 +5,7 @@ import { InventoryModal } from './components/InventoryModal';
 import { SkillTreeModal } from './components/SkillTreeModal';
 import { TitleScreen } from './components/TitleScreen';
 import { createInitialProgress } from './data/gameData';
+import { isGameSave, isHighScore } from './data/saveValidation';
 import { GameEngine } from './engine/GameEngine';
 import type { GameSaveData, GamePhase, HighScoreEntry, HudSnapshot, PlayerProgressState } from './types/game';
 
@@ -13,27 +14,6 @@ type ActiveDrawer = 'none' | 'inventory' | 'skills';
 const SAVES_KEY = 'silicon-egypt:saves';
 const SCORES_KEY = 'silicon-egypt:high-scores';
 const SETTINGS_KEY = 'silicon-egypt:audio-settings';
-
-function isGameSave(value: unknown): value is GameSaveData {
-  if (!value || typeof value !== 'object') return false;
-  const save = value as Partial<GameSaveData>;
-  return typeof save.id === 'string'
-    && typeof save.name === 'string'
-    && typeof save.savedAt === 'string'
-    && !!save.progress
-    && typeof save.progress === 'object'
-    && !!save.progress.equipped
-    && !!save.progress.consumables
-    && !!save.playerPosition
-    && Number.isFinite(save.hp)
-    && Number.isFinite(save.mana)
-    && Number.isFinite(save.shield)
-    && Number.isFinite(save.playerPosition.x)
-    && Number.isFinite(save.playerPosition.z)
-    && Number.isFinite(save.wave)
-    && Number.isFinite(save.score)
-    && Number.isFinite(save.kills);
-}
 
 function loadCollection<T>(key: string, isEntry: (value: unknown) => value is T): T[] {
   try {
@@ -45,17 +25,6 @@ function loadCollection<T>(key: string, isEntry: (value: unknown) => value is T)
     console.error(`Unable to load ${key} from local storage:`, error);
     return [];
   }
-}
-
-function isHighScore(value: unknown): value is HighScoreEntry {
-  if (!value || typeof value !== 'object') return false;
-  const entry = value as Partial<HighScoreEntry>;
-  return typeof entry.id === 'string'
-    && typeof entry.name === 'string'
-    && typeof entry.achievedAt === 'string'
-    && Number.isFinite(entry.score)
-    && Number.isFinite(entry.wave)
-    && Number.isFinite(entry.kills);
 }
 
 export default function App() {

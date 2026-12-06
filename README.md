@@ -19,6 +19,12 @@ View your app in AI Studio: https://ai.studio/apps/6653261f-f24a-4621-91f1-b898b
 3. Run the app:
    `npm run dev`
 
+## Checks
+
+- Run unit tests: `npm test`
+- Type-check: `npm run lint`
+- Build the production app: `npm run build`
+
 ## Game features
 
 - Explore an unbounded generated desert; terrain and low-poly props stream in 64-unit chunks, with distant chunk geometry and instance buffers released as you travel.
