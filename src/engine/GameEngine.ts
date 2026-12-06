@@ -35,6 +35,7 @@ import {
   buildPlayerModel,
   buildWorldEnvironment,
   groundHeightAt,
+  regenerateArenaLayout,
 } from './models';
 import { WorldTextures, createWorldTextures } from './textures';
 
@@ -710,6 +711,8 @@ export class GameEngine {
   // ==================== INTERNAL GAME FLOW ====================
 
   private resetRun() {
+    regenerateArenaLayout(this.scene, this.world);
+
     // Clear active entities
     for (const e of this.enemies) this.scene.remove(e.rig.root);
     this.enemies = [];
@@ -750,10 +753,10 @@ export class GameEngine {
   private startWave(waveNum: number) {
     this.wave = waveNum;
     this.enemiesToSpawn = [];
-    const baseCount = 4 + waveNum * 2;
+    const baseCount = 8 + waveNum * 3;
     for (let i = 0; i < baseCount; i++) {
       const roll = Math.random();
-      if (waveNum >= 2 && roll > 0.68) this.enemiesToSpawn.push('wraith');
+      if (waveNum >= 2 && roll > 0.62) this.enemiesToSpawn.push('wraith');
       else if (roll > 0.34) this.enemiesToSpawn.push('stalker');
       else this.enemiesToSpawn.push('scarab');
     }
@@ -770,17 +773,24 @@ export class GameEngine {
   }
 
   private spawnEnemy(kind: EnemyKind) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 22 + Math.random() * 18;
-    const sx = THREE.MathUtils.clamp(this.playerPos.x + Math.cos(angle) * dist, -46, 46);
-    const sz = THREE.MathUtils.clamp(this.playerPos.z + Math.sin(angle) * dist, -46, 46);
+    let sx = 0;
+    let sz = 0;
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 22 + Math.random() * 18;
+      sx = THREE.MathUtils.clamp(this.playerPos.x + Math.cos(angle) * dist, -46, 46);
+      sz = THREE.MathUtils.clamp(this.playerPos.z + Math.sin(angle) * dist, -46, 46);
+      if (this.world.obstacles.every((obstacle) => Math.hypot(sx - obstacle.x, sz - obstacle.z) > obstacle.radius + 1.2)) {
+        break;
+      }
+    }
     const sy = groundHeightAt(sx, sz);
 
     const rig = buildEnemyModel(kind, this.textures);
     rig.root.position.set(sx, sy, sz);
     this.scene.add(rig.root);
 
-    const waveScale = 1 + (this.wave - 1) * 0.28;
+    const waveScale = 1.35 + (this.wave - 1) * 0.35;
     const enemyLevelBonus = Math.floor((this.progress.level - 1) / 3);
     const presets: Record<
       EnemyKind,
@@ -800,7 +810,7 @@ export class GameEngine {
       },
     };
     const p = presets[kind];
-    const maxHp = Math.round(p.hp * waveScale * (1 + enemyLevelBonus * 0.2));
+    const maxHp = Math.round(p.hp * waveScale * (1 + enemyLevelBonus * 0.25));
 
     this.enemies.push({
       id: this.nextEntityId++,

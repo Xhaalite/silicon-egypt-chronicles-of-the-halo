@@ -704,6 +704,8 @@ export interface WorldProps {
   pyramidCrystal: THREE.Mesh;
   motes: THREE.Points;
   obstacles: WorldObstacle[];
+  randomObstacles: WorldObstacle[];
+  randomLayout: THREE.Group;
   chests: Array<{
     id: string;
     group: THREE.Group;
@@ -1260,15 +1262,115 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
   );
   scene.add(stars);
 
-  return {
+  const world: WorldProps = {
     crimsonWalls,
     oasisRings,
     skyRings,
     pyramidCrystal,
     motes,
     obstacles,
+    randomObstacles: [],
+    randomLayout: new THREE.Group(),
     chests,
     shrinePosition,
     shrineRing,
   };
+  regenerateArenaLayout(scene, world);
+  return world;
+}
+
+export function regenerateArenaLayout(scene: THREE.Scene, world: WorldProps): void {
+  if (world.randomLayout.parent) {
+    scene.remove(world.randomLayout);
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    world.randomLayout.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        geometries.add(object.geometry);
+        const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+        meshMaterials.forEach((material) => materials.add(material));
+      }
+    });
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
+  }
+  world.obstacles = world.obstacles.filter((obstacle) => !world.randomObstacles.includes(obstacle));
+  world.randomObstacles = [];
+  world.randomLayout = new THREE.Group();
+
+  const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
+  const crystalGeometry = new THREE.ConeGeometry(0.72, 2.4, 5);
+  const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x282321, roughness: 0.88, metalness: 0.15 });
+  const crystalMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8b5e3c,
+    emissive: 0x78350f,
+    emissiveIntensity: 0.25,
+    roughness: 0.48,
+    metalness: 0.3,
+  });
+  const safeZones = [
+    { x: 0, z: 0, radius: 17 },
+    { x: 0, z: -37, radius: 12 },
+    { x: 28, z: -18, radius: 12 },
+    { x: -30, z: -16, radius: 12 },
+    { x: 0, z: 31, radius: 13 },
+    ...world.chests.map(({ position }) => ({ x: position.x, z: position.z, radius: 5 })),
+  ];
+
+  for (let i = 0; i < 18; i++) {
+    let position: { x: number; z: number; radius: number } | null = null;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 19 + Math.random() * 23;
+      const candidate = {
+        x: Math.cos(angle) * distance,
+        z: Math.sin(angle) * distance,
+        radius: 1.0 + Math.random() * 0.65,
+      };
+      const overlapsSafeZone = safeZones.some(
+        (zone) => Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < candidate.radius + zone.radius,
+      );
+      const overlapsObstacle = world.obstacles.some(
+        (obstacle) =>
+          Math.hypot(candidate.x - obstacle.x, candidate.z - obstacle.z) <
+          candidate.radius + obstacle.radius + 1.5,
+      );
+      const overlapsLayout = world.randomObstacles.some(
+        (obstacle) =>
+          Math.hypot(candidate.x - obstacle.x, candidate.z - obstacle.z) <
+          candidate.radius + obstacle.radius + 1.5,
+      );
+      if (!overlapsSafeZone && !overlapsObstacle && !overlapsLayout) {
+        position = candidate;
+        break;
+      }
+    }
+    if (!position) continue;
+
+    const groundY = groundHeightAt(position.x, position.z);
+    const feature = new THREE.Group();
+    feature.position.set(position.x, groundY, position.z);
+    feature.rotation.y = Math.random() * Math.PI * 2;
+
+    const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+    rock.position.y = position.radius * 0.42;
+    rock.scale.set(position.radius * 1.2, position.radius * 0.85, position.radius);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    feature.add(rock);
+
+    if (Math.random() < 0.45) {
+      const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+      crystal.position.set(position.radius * 0.35, position.radius * 1.25, 0);
+      crystal.rotation.z = (Math.random() - 0.5) * 0.35;
+      crystal.castShadow = true;
+      feature.add(crystal);
+    }
+
+    world.randomLayout.add(feature);
+    world.randomObstacles.push(position);
+    world.obstacles.push(position);
+  }
+
+  scene.add(world.randomLayout);
 }
