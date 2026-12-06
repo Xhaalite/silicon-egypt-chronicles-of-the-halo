@@ -4,6 +4,7 @@ import type { GameSaveData, HighScoreEntry } from '../types/game';
 
 interface TitleScreenProps {
   onStart: () => void;
+  onNewRun: () => void;
   saves: GameSaveData[];
   highScores: HighScoreEntry[];
   musicEnabled: boolean;
@@ -15,6 +16,7 @@ interface TitleScreenProps {
 
 export function TitleScreen({
   onStart,
+  onNewRun,
   saves,
   highScores,
   musicEnabled,
@@ -84,8 +86,17 @@ export function TitleScreen({
             onClick={onStart}
             className="px-7 py-3.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-display font-bold text-base tracking-wide transition-all cursor-pointer shadow-lg shadow-cyan-500/20"
           >
-            Enter the Rift
+            {saves.length > 0 ? 'Continue Adventure' : 'Enter the Rift'}
           </button>
+          {saves.length > 0 && (
+            <button
+              type="button"
+              onClick={onNewRun}
+              className="px-4 py-3 rounded-lg border border-slate-600 hover:border-rose-400 text-slate-200 text-sm cursor-pointer"
+            >
+              Start New Run
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowScores((current) => !current)}

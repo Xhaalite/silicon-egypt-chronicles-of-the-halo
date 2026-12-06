@@ -13,6 +13,7 @@ type ActiveDrawer = 'none' | 'inventory' | 'skills';
 const SAVES_KEY = 'silicon-egypt:saves';
 const SCORES_KEY = 'silicon-egypt:high-scores';
 const SETTINGS_KEY = 'silicon-egypt:audio-settings';
+const CHECKPOINT_NAME = 'Automatic Checkpoint';
 
 function isGameSave(value: unknown): value is GameSaveData {
   if (!value || typeof value !== 'object') return false;
@@ -91,6 +92,8 @@ export default function App() {
 
   const drawerRef = useRef<ActiveDrawer>('none');
   drawerRef.current = drawer;
+  const savesRef = useRef(saves);
+  savesRef.current = saves;
 
   const phaseRef = useRef(hud?.phase ?? 'title');
   phaseRef.current = hud?.phase ?? 'title';
@@ -151,21 +154,66 @@ export default function App() {
     const engine = engineRef.current;
     if (!engine) return;
     const saved = engine.saveGame(name.trim());
-    const next = [saved, ...saves].slice(0, 20);
+    const next = [saved, ...savesRef.current].slice(0, 20);
     try {
       localStorage.setItem(SAVES_KEY, JSON.stringify(next));
+      savesRef.current = next;
       setSaves(next);
       setStorageNotice(`Saved "${saved.name}".`);
     } catch (error) {
       console.error('Unable to save game:', error);
       setStorageNotice('The game could not be saved. Check this browser’s storage settings.');
     }
-  }, [saves]);
+  }, []);
+
+  const saveCheckpoint = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine || (phaseRef.current !== 'playing' && phaseRef.current !== 'paused')) return;
+
+    const previous = savesRef.current.find((save) => save.name === CHECKPOINT_NAME);
+    const checkpoint = {
+      ...engine.saveGame(CHECKPOINT_NAME),
+      id: previous?.id ?? `${Date.now()}-checkpoint`,
+    };
+    const next = [checkpoint, ...savesRef.current.filter((save) => save.name !== CHECKPOINT_NAME)].slice(0, 20);
+    try {
+      localStorage.setItem(SAVES_KEY, JSON.stringify(next));
+      savesRef.current = next;
+      setSaves(next);
+    } catch (error) {
+      console.error('Unable to save automatic checkpoint:', error);
+      setStorageNotice('Automatic checkpoint could not be saved. Check this browser’s storage settings.');
+    }
+  }, []);
 
   const loadGame = useCallback((save: GameSaveData) => {
     setDrawer('none');
     engineRef.current?.loadGame(save);
   }, []);
+
+  const startOrContinue = useCallback(() => {
+    const engine = engineRef.current;
+    const latestSave = savesRef.current[0];
+    if (engine && latestSave) engine.loadGame(latestSave);
+    else engine?.startGame();
+  }, []);
+
+  useEffect(() => {
+    if (hud?.phase !== 'playing' && hud?.phase !== 'paused') return;
+    if (hud.phase === 'paused') saveCheckpoint();
+
+    const checkpointTimer = window.setInterval(saveCheckpoint, 10_000);
+    const saveWhenHidden = () => {
+      if (document.visibilityState === 'hidden') saveCheckpoint();
+    };
+    window.addEventListener('pagehide', saveCheckpoint);
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => {
+      window.clearInterval(checkpointTimer);
+      window.removeEventListener('pagehide', saveCheckpoint);
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+    };
+  }, [hud?.phase, saveCheckpoint]);
 
   useEffect(() => {
     if (!hud || (hud.phase !== 'gameover' && hud.phase !== 'victory')) return;
@@ -194,12 +242,20 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       const eng = engineRef.current;
       if (!eng) return;
+      if (
+        e.target instanceof HTMLElement
+        && e.target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
 
       if (phaseRef.current === 'title') {
-        if (e.target instanceof HTMLElement && e.target.closest('button, input')) return;
+        if (e.target instanceof HTMLElement && e.target.closest('button')) return;
         if (e.code === 'Enter' || e.code === 'Space') {
           e.preventDefault();
-          eng.startGame();
+          const latestSave = savesRef.current[0];
+          if (latestSave) eng.loadGame(latestSave);
+          else eng.startGame();
         }
         return;
       }
@@ -237,7 +293,8 @@ export default function App() {
 
       {hud?.phase === 'title' && (
         <TitleScreen
-          onStart={() => engineRef.current?.startGame()}
+          onStart={startOrContinue}
+          onNewRun={() => engineRef.current?.startGame()}
           saves={saves}
           highScores={highScores}
           musicEnabled={musicEnabled}
