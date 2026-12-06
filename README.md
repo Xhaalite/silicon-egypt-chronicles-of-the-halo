@@ -21,6 +21,7 @@ View your app in AI Studio: https://ai.studio/apps/6653261f-f24a-4621-91f1-b898b
 
 ## Game features
 
+- Explore an unbounded generated desert; terrain and low-poly props stream in 64-unit chunks, with distant chunk geometry and instance buffers released as you travel.
 - Equip staff, sword, and gun weapons from the Arsenal; swords use close-range combos, while guns fire aimed projectiles.
 - Equip Hex Hacker mode to wield a laptop, disable enemies with hacks, and activate arena towers for temporary life-steal, rapid-regeneration, chain-lightning, or overclock buffs. The hacker outfit switches to black.
 - Pause a run with Escape and return to the main menu without closing the game.

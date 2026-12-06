@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import type { EnemyKind, HackEffectId } from '../types/game';
 import type { WorldTextures } from './textures';
 
-export const WORLD_PLAYABLE_RADIUS = 56;
-
 export function groundHeightAt(x: number, z: number): number {
   const dist = Math.hypot(x, z);
   // Central Circuit Nexus
@@ -25,8 +23,7 @@ export function groundHeightAt(x: number, z: number): number {
   const dune =
     Math.sin(x * 0.085) * Math.cos(z * 0.075) * 1.25 +
     Math.sin((x + z) * 0.045) * 0.9;
-  const outerRim = Math.max(0, dist - WORLD_PLAYABLE_RADIUS) * 0.28;
-  return blend * dune + outerRim;
+  return blend * dune;
 }
 
 export interface PlayerRig {
@@ -841,29 +838,6 @@ export interface WorldProps {
 export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTextures): WorldProps {
   const obstacles: WorldObstacle[] = [];
 
-  // 1. Expansive Circuit-Desert Terrain
-  const terrainGeo = new THREE.PlaneGeometry(240, 240, 108, 108);
-  terrainGeo.rotateX(-Math.PI / 2);
-  const posAttr = terrainGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const x = posAttr.getX(i);
-    const z = posAttr.getZ(i);
-    posAttr.setY(i, groundHeightAt(x, z));
-  }
-  terrainGeo.computeVertexNormals();
-
-  const terrainMat = new THREE.MeshStandardMaterial({
-    map: textures.desertColor,
-    emissiveMap: textures.desertEmissive,
-    emissive: new THREE.Color(0xffb347),
-    emissiveIntensity: 0.72,
-    roughness: 0.85,
-    metalness: 0.15,
-  });
-  const terrain = new THREE.Mesh(terrainGeo, terrainMat);
-  terrain.receiveShadow = true;
-  scene.add(terrain);
-
   // 2. Central Circuit Nexus + 4 Radial Causeways
   const nexusGroup = new THREE.Group();
   const darkMetalMat = new THREE.MeshStandardMaterial({
@@ -1289,24 +1263,8 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     skyRings.push(ring);
   }
 
-  // 9. Crimson Binary Rift Walls flanking the horizon
+  // The old fixed-radius rift wall was a visual boundary and is omitted for streamed exploration.
   const crimsonWalls: THREE.Mesh[] = [];
-  const wallMat = new THREE.MeshBasicMaterial({
-    map: textures.crimsonBinary,
-    transparent: true,
-    opacity: 0.85,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-
-  for (const arcAngle of [Math.PI * 0.15, Math.PI * 1.15]) {
-    const wallGeo = new THREE.CylinderGeometry(64, 62, 22, 32, 1, true, arcAngle, Math.PI * 0.68);
-    const wall = new THREE.Mesh(wallGeo, wallMat);
-    wall.position.y = 10.5;
-    scene.add(wall);
-    crimsonWalls.push(wall);
-  }
 
   // 10. Distant Neon Megalopolis Skyline Towers beyond dunes
   const towerMat = new THREE.MeshStandardMaterial({

@@ -32,7 +32,6 @@ import { soundSynth } from './audio';
 import {
   EnemyRig,
   PlayerRig,
-  WORLD_PLAYABLE_RADIUS,
   WorldProps,
   buildEnemyModel,
   buildPlayerModel,
@@ -41,6 +40,7 @@ import {
   regenerateArenaLayout,
 } from './models';
 import { WorldTextures, createWorldTextures } from './textures';
+import { WorldChunks } from './WorldChunks';
 
 interface EnemyInstance {
   id: number;
@@ -164,6 +164,7 @@ export class GameEngine {
   private keyLight: THREE.DirectionalLight;
   private textures: WorldTextures;
   private world: WorldProps;
+  private worldChunks: WorldChunks;
   private playerRig: PlayerRig;
   private aimReticle: THREE.Mesh;
   private sanctuaryDome: THREE.Mesh;
@@ -326,6 +327,8 @@ export class GameEngine {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     this.textures = createWorldTextures(maxAniso);
     this.world = buildWorldEnvironment(this.scene, this.textures);
+    this.worldChunks = new WorldChunks(this.scene, this.textures);
+    this.worldChunks.update(this.playerPos.x, this.playerPos.z);
 
     // Player Rig
     this.playerRig = buildPlayerModel(this.textures);
@@ -466,6 +469,7 @@ export class GameEngine {
     this.mana = Math.max(0, Math.min(this.stats.maxMana, save.mana));
     this.shield = Math.max(0, save.shield);
     this.playerPos.set(save.playerPosition.x, 0, save.playerPosition.z);
+    this.worldChunks.update(this.playerPos.x, this.playerPos.z);
     this.score = save.score;
     this.kills = save.kills;
     this.phase = 'playing';
@@ -776,6 +780,8 @@ export class GameEngine {
     clearTimeout(this.frameId);
     this.unbindEvents();
     soundSynth.stopMusic();
+    this.worldChunks.dispose();
+    Object.values(this.textures).forEach((texture) => texture.dispose());
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
       this.container.removeChild(this.renderer.domElement);
@@ -811,6 +817,7 @@ export class GameEngine {
     this.updatePlayerWeaponModel();
     this.recomputeStats(true);
     this.playerPos.set(0, 0, 2);
+    this.worldChunks.update(this.playerPos.x, this.playerPos.z);
     this.playerVel.set(0, 0, 0);
     this.playerYaw = 0;
     this.cameraYaw = 0;
@@ -859,8 +866,8 @@ export class GameEngine {
     for (let attempt = 0; attempt < 24; attempt++) {
       const angle = Math.random() * Math.PI * 2;
       const dist = 22 + Math.random() * 18;
-      sx = THREE.MathUtils.clamp(this.playerPos.x + Math.cos(angle) * dist, -46, 46);
-      sz = THREE.MathUtils.clamp(this.playerPos.z + Math.sin(angle) * dist, -46, 46);
+      sx = this.playerPos.x + Math.cos(angle) * dist;
+      sz = this.playerPos.z + Math.sin(angle) * dist;
       if (this.world.obstacles.every((obstacle) => Math.hypot(sx - obstacle.x, sz - obstacle.z) > obstacle.radius + 1.2)) {
         break;
       }
@@ -1201,12 +1208,7 @@ export class GameEngine {
     }
 
     // Clamp to Natural Oasis/Obelisk Perimeter
-    const rad = Math.hypot(this.playerPos.x, this.playerPos.z);
-    if (rad > WORLD_PLAYABLE_RADIUS - 3) {
-      const scale = (WORLD_PLAYABLE_RADIUS - 3) / rad;
-      this.playerPos.x *= scale;
-      this.playerPos.z *= scale;
-    }
+    this.worldChunks.update(this.playerPos.x, this.playerPos.z);
     this.playerPos.y = groundHeightAt(this.playerPos.x, this.playerPos.z);
     this.playerRig.root.position.copy(this.playerPos);
 
@@ -1823,8 +1825,8 @@ export class GameEngine {
         }
       }
 
-      e.pos.x = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -50, 50);
-      e.pos.z = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -50, 50);
+      e.pos.x += e.vel.x * dt;
+      e.pos.z += e.vel.z * dt;
       for (const obs of this.world.obstacles) {
         const odx = e.pos.x - obs.x;
         const odz = e.pos.z - obs.z;
@@ -1945,7 +1947,7 @@ export class GameEngine {
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
 
-      let remove = p.life <= 0 || Math.abs(p.pos.x) > 58 || Math.abs(p.pos.z) > 58;
+      let remove = p.life <= 0;
 
       if (!remove && !p.piercing) {
         for (const obs of this.world.obstacles) {
@@ -2466,39 +2468,41 @@ export class GameEngine {
     }
 
     const radarBlips: RadarBlip[] = [];
+    const radarOffset = (coordinate: number, playerCoordinate: number) =>
+      THREE.MathUtils.clamp((coordinate - playerCoordinate) / 28, -1, 1);
     for (const e of this.enemies) {
       radarBlips.push({
-        x: e.pos.x / WORLD_PLAYABLE_RADIUS,
-        z: e.pos.z / WORLD_PLAYABLE_RADIUS,
+        x: radarOffset(e.pos.x, this.playerPos.x),
+        z: radarOffset(e.pos.z, this.playerPos.z),
         kind: e.isBoss ? 'boss' : 'enemy',
       });
     }
     for (const ch of this.world.chests) {
       if (!ch.opened) {
         radarBlips.push({
-          x: ch.position.x / WORLD_PLAYABLE_RADIUS,
-          z: ch.position.z / WORLD_PLAYABLE_RADIUS,
+          x: radarOffset(ch.position.x, this.playerPos.x),
+          z: radarOffset(ch.position.z, this.playerPos.z),
           kind: 'chest',
         });
       }
     }
     radarBlips.push({
-      x: this.world.shrinePosition.x / WORLD_PLAYABLE_RADIUS,
-      z: this.world.shrinePosition.z / WORLD_PLAYABLE_RADIUS,
+      x: radarOffset(this.world.shrinePosition.x, this.playerPos.x),
+      z: radarOffset(this.world.shrinePosition.z, this.playerPos.z),
       kind: 'shrine',
     });
     for (const tower of this.world.hackTowers) {
       radarBlips.push({
-        x: tower.position.x / WORLD_PLAYABLE_RADIUS,
-        z: tower.position.z / WORLD_PLAYABLE_RADIUS,
+        x: radarOffset(tower.position.x, this.playerPos.x),
+        z: radarOffset(tower.position.z, this.playerPos.z),
         kind: 'tower',
       });
     }
     for (const l of this.lootDrops) {
       if (l.kind === 'gear') {
         radarBlips.push({
-          x: l.pos.x / WORLD_PLAYABLE_RADIUS,
-          z: l.pos.z / WORLD_PLAYABLE_RADIUS,
+          x: radarOffset(l.pos.x, this.playerPos.x),
+          z: radarOffset(l.pos.z, this.playerPos.z),
           kind: 'loot',
         });
       }
@@ -2536,8 +2540,8 @@ export class GameEngine {
       },
       activeBoss: boss,
       nearbyPrompt,
-      playerNormX: this.playerPos.x / WORLD_PLAYABLE_RADIUS,
-      playerNormZ: this.playerPos.z / WORLD_PLAYABLE_RADIUS,
+      playerNormX: 0,
+      playerNormZ: 0,
       playerYaw: this.playerYaw,
       radarBlips,
       floatingTexts: [...this.floatingTexts],
