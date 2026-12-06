@@ -35,6 +35,12 @@ export function GameHud({
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
   const manaPct = Math.max(0, Math.min(100, (hud.mana / Math.max(1, hud.maxMana)) * 100));
   const xpPct = Math.max(0, Math.min(100, (hud.xp / Math.max(1, hud.xpToNext)) * 100));
+  const activeHackBuffs = [
+    { id: 'life_leech', label: 'Life Steal', remaining: hud.hackBuffs.life_leech },
+    { id: 'rapid_regen', label: 'Rapid Regen', remaining: hud.hackBuffs.rapid_regen },
+    { id: 'chain_lightning', label: 'Chain Lightning', remaining: hud.hackBuffs.chain_lightning },
+    { id: 'overclock', label: 'Overclock', remaining: hud.hackBuffs.overclock },
+  ].filter((buff) => buff.remaining > 0);
 
   return (
     <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden">
@@ -228,6 +234,8 @@ export function GameHud({
                   ? 'w-2.5 h-2.5 bg-rose-500'
                   : b.kind === 'enemy'
                   ? 'w-1.5 h-1.5 bg-rose-400'
+                  : b.kind === 'tower'
+                  ? 'w-2.5 h-2.5 bg-fuchsia-400'
                   : b.kind === 'chest'
                   ? 'w-2 h-2 bg-amber-400'
                   : b.kind === 'loot'
@@ -252,6 +260,19 @@ export function GameHud({
           </div>
         </div>
       </div>
+
+      {activeHackBuffs.length > 0 && (
+        <div className="fixed top-[4.5rem] left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-2">
+          {activeHackBuffs.map((buff) => (
+            <span
+              key={buff.id}
+              className="rounded-full border border-fuchsia-400/50 bg-[#090e1a]/90 px-3 py-1 text-[11px] font-medium text-fuchsia-200"
+            >
+              {buff.label} · {buff.remaining.toFixed(0)}s
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Nearby Chest / Shrine Interaction Prompt */}
       {hud.nearbyPrompt && (

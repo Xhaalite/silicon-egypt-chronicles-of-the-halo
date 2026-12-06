@@ -13,7 +13,6 @@ type ActiveDrawer = 'none' | 'inventory' | 'skills';
 const SAVES_KEY = 'silicon-egypt:saves';
 const SCORES_KEY = 'silicon-egypt:high-scores';
 const SETTINGS_KEY = 'silicon-egypt:audio-settings';
-const CHECKPOINT_NAME = 'Automatic Checkpoint';
 
 function isGameSave(value: unknown): value is GameSaveData {
   if (!value || typeof value !== 'object') return false;
@@ -67,6 +66,7 @@ export default function App() {
   const [progress, setProgress] = useState<PlayerProgressState>(() => createInitialProgress());
   const [drawer, setDrawer] = useState<ActiveDrawer>('none');
   const [saves, setSaves] = useState<GameSaveData[]>(() => loadCollection(SAVES_KEY, isGameSave));
+  const [newAdventureName, setNewAdventureName] = useState('My Adventure');
   const [highScores, setHighScores] = useState<HighScoreEntry[]>(() => loadCollection(SCORES_KEY, isHighScore));
   const [storageNotice, setStorageNotice] = useState('');
   const [musicEnabled, setMusicEnabled] = useState(() => {
@@ -94,6 +94,10 @@ export default function App() {
   drawerRef.current = drawer;
   const savesRef = useRef(saves);
   savesRef.current = saves;
+  const newAdventureNameRef = useRef(newAdventureName);
+  newAdventureNameRef.current = newAdventureName;
+  const activeSaveIdRef = useRef<string | null>(null);
+  const activeSaveNameRef = useRef('My Adventure');
 
   const phaseRef = useRef(hud?.phase ?? 'title');
   phaseRef.current = hud?.phase ?? 'title';
@@ -158,6 +162,8 @@ export default function App() {
     try {
       localStorage.setItem(SAVES_KEY, JSON.stringify(next));
       savesRef.current = next;
+      activeSaveIdRef.current = saved.id;
+      activeSaveNameRef.current = saved.name;
       setSaves(next);
       setStorageNotice(`Saved "${saved.name}".`);
     } catch (error) {
@@ -170,14 +176,16 @@ export default function App() {
     const engine = engineRef.current;
     if (!engine || (phaseRef.current !== 'playing' && phaseRef.current !== 'paused')) return;
 
-    const previous = savesRef.current.find((save) => save.name === CHECKPOINT_NAME);
+    const checkpointId = activeSaveIdRef.current
+      ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const checkpoint = {
-      ...engine.saveGame(CHECKPOINT_NAME),
-      id: previous?.id ?? `${Date.now()}-checkpoint`,
+      ...engine.saveGame(activeSaveNameRef.current),
+      id: checkpointId,
     };
-    const next = [checkpoint, ...savesRef.current.filter((save) => save.name !== CHECKPOINT_NAME)].slice(0, 20);
+    const next = [checkpoint, ...savesRef.current.filter((save) => save.id !== checkpointId)].slice(0, 20);
     try {
       localStorage.setItem(SAVES_KEY, JSON.stringify(next));
+      activeSaveIdRef.current = checkpointId;
       savesRef.current = next;
       setSaves(next);
     } catch (error) {
@@ -188,15 +196,23 @@ export default function App() {
 
   const loadGame = useCallback((save: GameSaveData) => {
     setDrawer('none');
+    activeSaveIdRef.current = save.id;
+    activeSaveNameRef.current = save.name === 'Automatic Checkpoint' ? 'My Adventure' : save.name;
     engineRef.current?.loadGame(save);
+  }, []);
+
+  const startNewRun = useCallback((name: string) => {
+    activeSaveIdRef.current = null;
+    activeSaveNameRef.current = name.trim() || 'My Adventure';
+    engineRef.current?.startGame();
   }, []);
 
   const startOrContinue = useCallback(() => {
     const engine = engineRef.current;
     const latestSave = savesRef.current[0];
-    if (engine && latestSave) engine.loadGame(latestSave);
-    else engine?.startGame();
-  }, []);
+    if (engine && latestSave) loadGame(latestSave);
+    else startNewRun(newAdventureNameRef.current);
+  }, [loadGame, startNewRun]);
 
   useEffect(() => {
     if (hud?.phase !== 'playing' && hud?.phase !== 'paused') return;
@@ -254,8 +270,8 @@ export default function App() {
         if (e.code === 'Enter' || e.code === 'Space') {
           e.preventDefault();
           const latestSave = savesRef.current[0];
-          if (latestSave) eng.loadGame(latestSave);
-          else eng.startGame();
+          if (latestSave) loadGame(latestSave);
+          else startNewRun(newAdventureNameRef.current);
         }
         return;
       }
@@ -284,7 +300,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openDrawer, closeDrawer]);
+  }, [openDrawer, closeDrawer, loadGame, startNewRun]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#060913]">
@@ -294,7 +310,9 @@ export default function App() {
       {hud?.phase === 'title' && (
         <TitleScreen
           onStart={startOrContinue}
-          onNewRun={() => engineRef.current?.startGame()}
+          onNewRun={() => startNewRun(newAdventureName)}
+          newAdventureName={newAdventureName}
+          onNewAdventureNameChange={setNewAdventureName}
           saves={saves}
           highScores={highScores}
           musicEnabled={musicEnabled}

@@ -5,6 +5,8 @@ import type { GameSaveData, HighScoreEntry } from '../types/game';
 interface TitleScreenProps {
   onStart: () => void;
   onNewRun: () => void;
+  newAdventureName: string;
+  onNewAdventureNameChange: (name: string) => void;
   saves: GameSaveData[];
   highScores: HighScoreEntry[];
   musicEnabled: boolean;
@@ -17,6 +19,8 @@ interface TitleScreenProps {
 export function TitleScreen({
   onStart,
   onNewRun,
+  newAdventureName,
+  onNewAdventureNameChange,
   saves,
   highScores,
   musicEnabled,
@@ -77,8 +81,20 @@ export function TitleScreen({
         </svg>
 
         <p className="text-sm md:text-base text-slate-300 leading-relaxed mb-7 max-w-md">
-          Wield the Cyber-Trident Staff across circuit-etched desert dunes. Chain fluid staff strikes, unleash arcane binary spells, forge mythic relics, and shatter the Crimson Rift legions.
+          Master staff and sword combos, fire pulse guns, or equip Hex Hacker mode to breach enemy and tower systems. Shatter the Crimson Rift legions with arcane spells and forged relics.
         </p>
+
+        <label className="mb-3 flex max-w-sm items-center gap-3 text-xs text-slate-300">
+          New adventure name
+          <input
+            type="text"
+            value={newAdventureName}
+            onChange={(event) => onNewAdventureNameChange(event.target.value)}
+            maxLength={32}
+            aria-label="New adventure name"
+            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#090e1a]/90 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+          />
+        </label>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -148,9 +164,9 @@ export function TitleScreen({
             <>
               <h2 className="font-display text-lg font-bold text-cyan-200 mb-3">Saved Adventures</h2>
               {saves.length === 0 ? (
-                <p className="text-sm text-slate-400">No saved games yet. Save a run from the pause menu.</p>
+                <p className="text-sm text-slate-400">No saved adventures yet. A checkpoint is created automatically as you play.</p>
               ) : (
-                <ul className="space-y-2">
+                <ul aria-label="Saved adventures" className="max-h-64 space-y-2 overflow-y-auto pr-2 custom-scroll">
                   {saves.map((save) => (
                     <li key={save.id} className="flex items-center justify-between gap-3">
                       <span className="min-w-0">

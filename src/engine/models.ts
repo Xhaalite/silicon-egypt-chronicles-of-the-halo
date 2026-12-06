@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EnemyKind } from '../types/game';
+import type { EnemyKind, HackEffectId } from '../types/game';
 import type { WorldTextures } from './textures';
 
 export const WORLD_PLAYABLE_RADIUS = 56;
@@ -44,6 +44,15 @@ export interface PlayerRig {
   staffTipLight: THREE.PointLight;
   staffCrystal: THREE.Mesh;
   staffSlashOrigin: THREE.Object3D;
+  staffGroup: THREE.Group;
+  swordGroup: THREE.Group;
+  gunGroup: THREE.Group;
+  laptopGroup: THREE.Group;
+  hackerOutfitMaterials: Array<{
+    material: THREE.MeshStandardMaterial;
+    normalColor: number;
+    hackerColor: number;
+  }>;
 }
 
 function buildSculptedHeadGeometry(): THREE.BufferGeometry {
@@ -140,6 +149,11 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
     emissiveIntensity: 0.9,
     roughness: 0.35,
   });
+  const hackerOutfitMaterials = [
+    { material: matRobe, normalColor: 0x8b7762, hackerColor: 0x10121a },
+    { material: matRobeDark, normalColor: 0x5c4d3e, hackerColor: 0x080a10 },
+    { material: matLeather, normalColor: 0x2d241e, hackerColor: 0x171923 },
+  ];
 
   // Legs + Cyber Greaves/Sandals
   const buildLeg = (side: -1 | 1) => {
@@ -251,6 +265,11 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
     color: 0x6b5a49,
     roughness: 0.86,
     side: THREE.DoubleSide,
+  });
+  hackerOutfitMaterials.push({
+    material: matCloak,
+    normalColor: 0x6b5a49,
+    hackerColor: 0x0b0d14,
   });
   const cloakBack = new THREE.Mesh(cloakGeo, matCloak);
   cloakBack.position.set(0, 1.48, -0.18);
@@ -467,6 +486,89 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
   staffTipLight.position.set(0, 1.95, 0);
   staffGroup.add(staffTipLight);
 
+  const swordGroup = new THREE.Group();
+  swordGroup.position.set(0.02, -0.54, 0.06);
+  swordGroup.visible = false;
+  rightArmPivot.add(swordGroup);
+  const swordBladeMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    emissive: 0x7c2d12,
+    emissiveIntensity: 0.35,
+    metalness: 0.88,
+    roughness: 0.2,
+  });
+  const swordBlade = new THREE.Mesh(new THREE.BoxGeometry(0.105, 1.12, 0.045), swordBladeMat);
+  swordBlade.position.y = 0.65;
+  swordBlade.castShadow = true;
+  swordGroup.add(swordBlade);
+  const swordTip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 4), swordBladeMat);
+  swordTip.position.y = 1.33;
+  swordGroup.add(swordTip);
+  const swordGuard = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.075, 0.11), matMetal);
+  swordGuard.position.y = 0.06;
+  swordGroup.add(swordGuard);
+  const swordGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.31, 8), matLeather);
+  swordGrip.position.y = -0.12;
+  swordGroup.add(swordGrip);
+  const swordGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), matCyanGlow);
+  swordGem.position.y = 0.07;
+  swordGroup.add(swordGem);
+
+  const gunGroup = new THREE.Group();
+  gunGroup.position.set(0.02, -0.54, 0.06);
+  gunGroup.visible = false;
+  rightArmPivot.add(gunGroup);
+  const gunBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.82,
+    roughness: 0.32,
+  });
+  const gunBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.46), gunBodyMat);
+  gunBody.position.set(0, 0.02, 0.2);
+  gunBody.castShadow = true;
+  gunGroup.add(gunBody);
+  const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.42, 8), matMetal);
+  gunBarrel.rotation.x = Math.PI / 2;
+  gunBarrel.position.set(0, 0.06, 0.56);
+  gunGroup.add(gunBarrel);
+  const gunGrip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.13), matMetal);
+  gunGrip.position.set(0, -0.17, 0.08);
+  gunGrip.rotation.x = -0.22;
+  gunGroup.add(gunGrip);
+  const gunCore = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.12), matCyanGlow);
+  gunCore.position.set(0, 0.14, 0.22);
+  gunGroup.add(gunCore);
+
+  const laptopGroup = new THREE.Group();
+  laptopGroup.position.set(0, 1.1, 0.42);
+  laptopGroup.rotation.x = -0.08;
+  laptopGroup.visible = false;
+  bodyPivot.add(laptopGroup);
+  const laptopBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x080a10,
+    metalness: 0.82,
+    roughness: 0.3,
+  });
+  const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.055, 0.46), laptopBodyMat);
+  laptopBase.position.set(0, 0, 0.12);
+  laptopGroup.add(laptopBase);
+  const laptopScreenBack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.5, 0.045), laptopBodyMat);
+  laptopScreenBack.position.set(0, 0.27, -0.14);
+  laptopGroup.add(laptopScreenBack);
+  const laptopScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, 0.4),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
+  );
+  laptopScreen.position.set(0, 0.28, -0.112);
+  laptopGroup.add(laptopScreen);
+  const laptopKeyboard = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 0.24),
+    new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.72 }),
+  );
+  laptopKeyboard.rotation.x = -Math.PI / 2;
+  laptopKeyboard.position.set(0, 0.03, 0.13);
+  laptopGroup.add(laptopKeyboard);
+
   return {
     root,
     bodyPivot,
@@ -482,6 +584,11 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
     staffTipLight,
     staffCrystal,
     staffSlashOrigin,
+    staffGroup,
+    swordGroup,
+    gunGroup,
+    laptopGroup,
+    hackerOutfitMaterials,
   };
 }
 
@@ -697,6 +804,18 @@ export interface WorldObstacle {
   radius: number;
 }
 
+export interface WorldHackTower {
+  id: string;
+  name: string;
+  effect: HackEffectId;
+  position: THREE.Vector3;
+  root: THREE.Group;
+  core: THREE.Mesh;
+  color: number;
+  cooldownRemaining: number;
+  activeRemaining: number;
+}
+
 export interface WorldProps {
   crimsonWalls: THREE.Mesh[];
   oasisRings: THREE.Mesh[];
@@ -716,6 +835,7 @@ export interface WorldProps {
   }>;
   shrinePosition: THREE.Vector3;
   shrineRing: THREE.Mesh;
+  hackTowers: WorldHackTower[];
 }
 
 export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTextures): WorldProps {
@@ -894,6 +1014,72 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
   shrineRing.rotation.x = -Math.PI / 2;
   shrineRing.position.y = 0.25;
   oasisGroup.add(shrineRing);
+
+  const hackTowers: WorldHackTower[] = [];
+  const hackTowerDefs: Array<{
+    id: string;
+    name: string;
+    effect: HackEffectId;
+    x: number;
+    z: number;
+    color: number;
+  }> = [
+    { id: 'soul-tap', name: 'Soul Tap Tower', effect: 'life_leech', x: 16, z: -16, color: 0xf472b6 },
+    { id: 'biofeedback', name: 'Biofeedback Tower', effect: 'rapid_regen', x: 16, z: 16, color: 0x34d399 },
+    { id: 'arc-node', name: 'Arc Node Tower', effect: 'chain_lightning', x: -16, z: 16, color: 0xa78bfa },
+    { id: 'overclock', name: 'Overclock Tower', effect: 'overclock', x: -16, z: -16, color: 0xfbbf24 },
+  ];
+  hackTowerDefs.forEach((definition) => {
+    const position = new THREE.Vector3(
+      definition.x,
+      groundHeightAt(definition.x, definition.z),
+      definition.z,
+    );
+    const root = new THREE.Group();
+    root.position.copy(position);
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.25, 1.55, 0.4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.32 }),
+    );
+    base.position.y = 0.2;
+    base.castShadow = true;
+    root.add(base);
+    const shaft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.7, 2.5, 0.7),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.3 }),
+    );
+    shaft.position.y = 1.55;
+    shaft.castShadow = true;
+    root.add(shaft);
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.MeshStandardMaterial({
+        color: definition.color,
+        emissive: definition.color,
+        emissiveIntensity: 1.8,
+        metalness: 0.25,
+        roughness: 0.18,
+      }),
+    );
+    core.position.y = 2.8;
+    root.add(core);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.9, 0.055, 8, 24),
+      new THREE.MeshBasicMaterial({ color: definition.color }),
+    );
+    ring.position.y = 2.8;
+    root.add(ring);
+    scene.add(root);
+    obstacles.push({ x: definition.x, z: definition.z, radius: 1.5 });
+    hackTowers.push({
+      ...definition,
+      position,
+      root,
+      core,
+      cooldownRemaining: 0,
+      activeRemaining: 0,
+    });
+  });
 
   const oasisRings: THREE.Mesh[] = [];
   const crystalMat = new THREE.MeshPhysicalMaterial({
@@ -1274,6 +1460,7 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     chests,
     shrinePosition,
     shrineRing,
+    hackTowers,
   };
   regenerateArenaLayout(scene, world);
   return world;

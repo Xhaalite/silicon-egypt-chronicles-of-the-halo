@@ -21,8 +21,10 @@ View your app in AI Studio: https://ai.studio/apps/6653261f-f24a-4621-91f1-b898b
 
 ## Game features
 
+- Equip staff, sword, and gun weapons from the Arsenal; swords use close-range combos, while guns fire aimed projectiles.
+- Equip Hex Hacker mode to wield a laptop, disable enemies with hacks, and activate arena towers for temporary life-steal, rapid-regeneration, chain-lightning, or overclock buffs. The hacker outfit switches to black.
 - Pause a run with Escape and return to the main menu without closing the game.
-- Save a named run from the pause menu; automatic checkpoints are also saved every 10 seconds, when paused, and when leaving the page. Saves and audio settings are stored in this browser.
+- Name a new adventure or save a run from the pause menu; automatic checkpoints update that named adventure every 10 seconds, when paused, and when leaving the page. Saves and audio settings are stored in this browser.
 - Continue Adventure resumes the latest save; Start New Run begins from the beginning.
 - Adjust overall game volume or turn background music on/off from the title screen or in-game HUD.
 - Completed runs are ranked on the title screen’s High Scores board.

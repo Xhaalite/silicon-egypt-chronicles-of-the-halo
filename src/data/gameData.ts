@@ -4,6 +4,7 @@ import type {
   ItemEffectId,
   ItemRarity,
   ItemSlot,
+  WeaponType,
   PlayerProgressState,
   SkillNodeDef,
   SpellDef,
@@ -252,6 +253,13 @@ const SLOT_BASE_NAMES: Record<ItemSlot, string[]> = {
   ring: ['Scarab Band', 'Circuit Signet', 'Ankh Loop', 'Pulse Seal', 'Binary Coil'],
 };
 
+const WEAPON_BASE_NAMES: Record<WeaponType, string[]> = {
+  staff: ['Trident Halberd', 'Obelisk Glaive', 'Silicon Scepter', 'Helios Pike', 'Rift Lance'],
+  sword: ['Sunsteel Saber', 'Pharaoh Edge', 'Nileglass Katana', 'Rift-Cleaver', 'Ankhblade'],
+  gun: ['Nile Pulse Repeater', 'Scarab Handcannon', 'Suncoil Blaster', 'Riftline Carbine', 'Apex Railcaster'],
+  hex_hacker: ['Hex Hacker Laptop', 'Blacksite Cipher Deck', 'Pharaoh Rootkit Terminal'],
+};
+
 const PREFIXES: Record<ItemRarity, string[]> = {
   common: ['Weathered', 'Basalt', 'Nomad', 'Copper'],
   rare: ['Conductive', 'Azure', 'Tempered', 'Gilded'],
@@ -267,6 +275,7 @@ export function createStarterGear(): Record<ItemSlot, GearItem> {
       id: 'starter_staff',
       name: 'Initiated Trident Staff',
       slot: 'staff',
+      weaponType: 'staff',
       rarity: 'rare',
       level: 0,
       stats: { attack: 26, spellPower: 14, critChance: 0.08 },
@@ -325,6 +334,36 @@ export function createInitialProgress(): PlayerProgressState {
         },
         flavor: 'Woven copper filaments dissipate kinetic blows into static feedback.',
       },
+      {
+        id: 'starter_sunsteel_sword',
+        name: 'Sunsteel Saber',
+        slot: 'staff',
+        weaponType: 'sword',
+        rarity: 'rare',
+        level: 0,
+        stats: { attack: 34, critChance: 0.1 },
+        flavor: 'A balanced silicon-steel blade that rewards quick, close-range combos.',
+      },
+      {
+        id: 'starter_nile_gun',
+        name: 'Nile Pulse Repeater',
+        slot: 'staff',
+        weaponType: 'gun',
+        rarity: 'rare',
+        level: 0,
+        stats: { attack: 25, critChance: 0.12 },
+        flavor: 'A compact pulse weapon that fires accurate bolts across the battlefield.',
+      },
+      {
+        id: 'starter_hex_hacker',
+        name: 'Hex Hacker Laptop',
+        slot: 'staff',
+        weaponType: 'hex_hacker',
+        rarity: 'epic',
+        level: 0,
+        stats: { attack: 14, spellPower: 28, cooldownHaste: 0.04 },
+        flavor: 'A black ops laptop loaded with spectral intrusion tools for enemy and tower systems.',
+      },
     ],
     consumables: {
       health_vial: 3,
@@ -353,6 +392,10 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
 
   const slots: ItemSlot[] = ['staff', 'cloak', 'halo', 'ring'];
   const slot = slots[Math.floor(Math.random() * slots.length)];
+  const weaponType: WeaponType | undefined =
+    slot === 'staff'
+      ? (['staff', 'sword', 'gun', 'hex_hacker'] as WeaponType[])[Math.floor(Math.random() * 4)]
+      : undefined;
 
   const mult =
     (rarity === 'mythic' ? 2.15 : rarity === 'epic' ? 1.65 : rarity === 'rare' ? 1.3 : 1.0) *
@@ -360,9 +403,21 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
 
   const stats: GearItem['stats'] = {};
   if (slot === 'staff') {
-    stats.attack = Math.round((20 + Math.random() * 8) * mult);
-    stats.spellPower = Math.round((10 + Math.random() * 6) * mult);
-    stats.critChance = Number(Math.min(0.28, (0.04 + Math.random() * 0.06) * (mult * 0.7)).toFixed(2));
+    if (weaponType === 'sword') {
+      stats.attack = Math.round((25 + Math.random() * 10) * mult);
+      stats.critChance = Number(Math.min(0.3, (0.06 + Math.random() * 0.08) * (mult * 0.7)).toFixed(2));
+    } else if (weaponType === 'gun') {
+      stats.attack = Math.round((18 + Math.random() * 8) * mult);
+      stats.critChance = Number(Math.min(0.32, (0.08 + Math.random() * 0.1) * (mult * 0.7)).toFixed(2));
+    } else if (weaponType === 'hex_hacker') {
+      stats.attack = Math.round((12 + Math.random() * 6) * mult);
+      stats.spellPower = Math.round((20 + Math.random() * 10) * mult);
+      stats.cooldownHaste = Number(Math.min(0.24, 0.04 + mult * 0.035).toFixed(2));
+    } else {
+      stats.attack = Math.round((20 + Math.random() * 8) * mult);
+      stats.spellPower = Math.round((10 + Math.random() * 6) * mult);
+      stats.critChance = Number(Math.min(0.28, (0.04 + Math.random() * 0.06) * (mult * 0.7)).toFixed(2));
+    }
   } else if (slot === 'cloak') {
     stats.maxHp = Math.round((40 + Math.random() * 18) * mult);
     stats.armor = Math.round((6 + Math.random() * 4) * mult);
@@ -399,7 +454,9 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
   }
 
   const prefixList = PREFIXES[rarity];
-  const baseList = SLOT_BASE_NAMES[slot];
+  const baseList = slot === 'staff'
+    ? WEAPON_BASE_NAMES[weaponType ?? 'staff']
+    : SLOT_BASE_NAMES[slot];
   const name = `${prefixList[Math.floor(Math.random() * prefixList.length)]} ${
     baseList[Math.floor(Math.random() * baseList.length)]
   }`;
@@ -409,6 +466,7 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
     id: `item_${Date.now()}_${nextItemUid}`,
     name,
     slot,
+    weaponType,
     rarity,
     level: 0,
     stats,

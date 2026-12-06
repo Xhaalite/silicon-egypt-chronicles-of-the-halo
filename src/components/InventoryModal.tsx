@@ -19,11 +19,18 @@ interface InventoryModalProps {
 }
 
 const SLOT_LABELS: Record<ItemSlot, string> = {
-  staff: 'Staff Core',
+  staff: 'Weapon',
   cloak: 'Cyber-Cloak',
   halo: 'Halo Matrix',
   ring: 'Circuit Ring',
 };
+
+function getItemCategory(item: GearItem): string {
+  if (item.slot !== 'staff') return SLOT_LABELS[item.slot];
+  const weapon = item.weaponType ?? 'staff';
+  if (weapon === 'hex_hacker') return 'Hex Hacker';
+  return weapon === 'gun' ? 'Gun' : weapon === 'sword' ? 'Sword' : 'Staff';
+}
 
 export function InventoryModal({
   progress,
@@ -116,7 +123,7 @@ export function InventoryModal({
             </div>
 
             <div>
-              <h3 className="text-xs font-medium text-slate-400 mb-2">Equipped Relics</h3>
+              <h3 className="text-xs font-medium text-slate-400 mb-2">Equipped Gear</h3>
               <div className="flex flex-col gap-2">
                 {equippedList.map(({ slot, item }) => {
                   const rar = RARITY_COLORS[item.rarity];
@@ -175,7 +182,7 @@ export function InventoryModal({
                     >
                       <div className="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
                         <span>
-                          {SLOT_LABELS[item.slot]} · {rar.label}
+                          {getItemCategory(item)} · {rar.label}
                         </span>
                         {item.level > 0 && (
                           <span className="font-mono-num text-amber-300">+{item.level}</span>
@@ -201,7 +208,7 @@ export function InventoryModal({
             <div>
               <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                 <span>
-                  {SLOT_LABELS[selectedItem.slot]} · {RARITY_COLORS[selectedItem.rarity].label}
+                  {getItemCategory(selectedItem)} · {RARITY_COLORS[selectedItem.rarity].label}
                 </span>
                 <span>{isEquipped ? 'Equipped' : 'In Vault'}</span>
               </div>
@@ -219,7 +226,7 @@ export function InventoryModal({
               <div className="border-t border-slate-800 pt-3 mb-4 flex flex-col gap-1.5 text-xs font-mono-num">
                 {effStats.attack && (
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Staff Attack</span>
+                    <span className="text-slate-400">Weapon Attack</span>
                     <span className="text-slate-100">+{effStats.attack}</span>
                   </div>
                 )}

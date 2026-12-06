@@ -2,6 +2,10 @@ export type GamePhase = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 
 export type ItemSlot = 'staff' | 'cloak' | 'halo' | 'ring';
 
+export type WeaponType = 'staff' | 'sword' | 'gun' | 'hex_hacker';
+
+export type HackEffectId = 'life_leech' | 'rapid_regen' | 'chain_lightning' | 'overclock';
+
 export type ItemRarity = 'common' | 'rare' | 'epic' | 'mythic';
 
 export type ItemEffectId =
@@ -28,6 +32,7 @@ export interface GearItem {
   id: string;
   name: string;
   slot: ItemSlot;
+  weaponType?: WeaponType;
   rarity: ItemRarity;
   level: number; // Upgrade level 0..5
   stats: ItemStats;
@@ -88,7 +93,7 @@ export interface FloatingDamageText {
 export interface RadarBlip {
   x: number; // normalized -1..1 relative to world
   z: number;
-  kind: 'enemy' | 'boss' | 'chest' | 'shrine' | 'loot';
+  kind: 'enemy' | 'boss' | 'chest' | 'shrine' | 'loot' | 'tower';
 }
 
 export interface ComputedStats {
@@ -127,6 +132,7 @@ export interface HudSnapshot {
   comboStep: number;
   overdriveRemaining: number;
   sanctuaryRemaining: number;
+  hackBuffs: Record<HackEffectId, number>;
   dashCooldownRemaining: number;
   dashCooldownTotal: number;
   spellCooldowns: Record<SpellId, number>;

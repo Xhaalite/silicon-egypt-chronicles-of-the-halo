@@ -18,6 +18,7 @@ import type {
   GamePhase,
   GameSaveData,
   GearItem,
+  HackEffectId,
   HudSnapshot,
   ItemEffectId,
   ItemRarity,
@@ -25,6 +26,7 @@ import type {
   PlayerProgressState,
   RadarBlip,
   SpellId,
+  WeaponType,
 } from '../types/game';
 import { soundSynth } from './audio';
 import {
@@ -76,6 +78,7 @@ interface Projectile {
   chainsLeft: number;
   piercing: boolean;
   hitIds: Set<number>;
+  damageType?: 'normal' | 'magic';
 }
 
 interface FirewallZone {
@@ -142,6 +145,13 @@ function shortestAngleDiff(current: number, target: number): number {
   return diff;
 }
 
+const HACK_EFFECT_LABELS: Record<HackEffectId, string> = {
+  life_leech: 'Life Steal',
+  rapid_regen: 'Rapid Regen',
+  chain_lightning: 'Chain Lightning',
+  overclock: 'Overclock',
+};
+
 export class GameEngine {
   private container: HTMLElement;
   private onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -201,6 +211,12 @@ export class GameEngine {
   private overdriveTimer = 0;
   private sanctuaryTimer = 0;
   private sanctuaryTickTimer = 0;
+  private hackBuffs: Record<HackEffectId, number> = {
+    life_leech: 0,
+    rapid_regen: 0,
+    chain_lightning: 0,
+    overclock: 0,
+  };
 
   private spellCooldowns: Record<SpellId, number> = {
     solar_bolt: 0,
@@ -314,6 +330,7 @@ export class GameEngine {
     // Player Rig
     this.playerRig = buildPlayerModel(this.textures);
     this.scene.add(this.playerRig.root);
+    this.updatePlayerWeaponModel();
 
     // Ground Aim Reticle
     this.aimReticle = new THREE.Mesh(
@@ -443,6 +460,7 @@ export class GameEngine {
       consumables: { ...save.progress.consumables },
       skills: { ...save.progress.skills },
     };
+    this.updatePlayerWeaponModel();
     this.recomputeStats(true);
     this.hp = Math.max(1, Math.min(this.stats.maxHp, save.hp));
     this.mana = Math.max(0, Math.min(this.stats.maxMana, save.mana));
@@ -520,6 +538,7 @@ export class GameEngine {
     const previous = this.progress.equipped[incoming.slot];
     this.progress.equipped[incoming.slot] = incoming;
     this.progress.bag.splice(idx, 1, previous);
+    if (incoming.slot === 'staff') this.updatePlayerWeaponModel();
     this.recomputeStats(false);
     soundSynth.playLoot();
     this.notify(`Equipped ${incoming.name}`, incoming.rarity);
@@ -789,6 +808,7 @@ export class GameEngine {
     }
 
     this.progress = createInitialProgress();
+    this.updatePlayerWeaponModel();
     this.recomputeStats(true);
     this.playerPos.set(0, 0, 2);
     this.playerVel.set(0, 0, 0);
@@ -797,6 +817,12 @@ export class GameEngine {
     this.shield = 0;
     this.overdriveTimer = 0;
     this.sanctuaryTimer = 0;
+    this.hackBuffs = { life_leech: 0, rapid_regen: 0, chain_lightning: 0, overclock: 0 };
+    for (const tower of this.world.hackTowers) {
+      tower.cooldownRemaining = 0;
+      tower.activeRemaining = 0;
+      this.updateHackTowerVisual(tower);
+    }
     this.score = 0;
     this.kills = 0;
     this.wave = 1;
@@ -1070,6 +1096,21 @@ export class GameEngine {
       this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
       if (this.overdriveTimer === 0) this.recomputeStats(false);
     }
+    for (const effect of Object.keys(this.hackBuffs) as HackEffectId[]) {
+      this.hackBuffs[effect] = Math.max(0, this.hackBuffs[effect] - dt);
+    }
+    for (const tower of this.world.hackTowers) {
+      const activeBefore = tower.activeRemaining > 0;
+      const availableBefore = tower.cooldownRemaining <= 0;
+      tower.cooldownRemaining = Math.max(0, tower.cooldownRemaining - dt);
+      tower.activeRemaining = Math.max(0, tower.activeRemaining - dt);
+      if (
+        activeBefore !== (tower.activeRemaining > 0)
+        || availableBefore !== (tower.cooldownRemaining <= 0)
+      ) {
+        this.updateHackTowerVisual(tower);
+      }
+    }
 
     if (this.sanctuaryTimer > 0) {
       this.sanctuaryTimer = Math.max(0, this.sanctuaryTimer - dt);
@@ -1089,8 +1130,12 @@ export class GameEngine {
 
     // Cyber Oasis Shrine proximity regeneration
     const nearShrine = this.playerPos.distanceTo(this.world.shrinePosition) < 4.5;
-    const regenMult = nearShrine ? 3.2 : 1.0;
-    this.hp = Math.min(this.stats.maxHp, this.hp + (this.stats.hpRegen + (nearShrine ? 8 : 0)) * dt);
+    const hackerRegenMult = this.hackBuffs.rapid_regen > 0 ? 3.0 : 1.0;
+    const regenMult = (nearShrine ? 3.2 : 1.0) * hackerRegenMult;
+    this.hp = Math.min(
+      this.stats.maxHp,
+      this.hp + (this.stats.hpRegen + (nearShrine ? 8 : 0)) * hackerRegenMult * dt,
+    );
     this.mana = Math.min(this.stats.maxMana, this.mana + this.stats.manaRegen * regenMult * dt);
 
     // Buffered Dash check
@@ -1241,19 +1286,19 @@ export class GameEngine {
       // Active hit detection around mid-swing
       if (!this.swingHitChecked && progress >= 0.34) {
         this.swingHitChecked = true;
-        this.executeStaffHit(this.comboStep);
+        this.executeWeaponAttack(this.comboStep);
       }
 
       if (this.attackTimer <= 0) {
         this.comboWindowTimer = 0.48;
         if (this.bufferedAttack) {
           this.bufferedAttack = false;
-          this.startStaffSwing();
+          this.startWeaponAttack();
         }
       }
     } else if (this.bufferedAttack) {
       this.bufferedAttack = false;
-      this.startStaffSwing();
+      this.startWeaponAttack();
     }
   }
 
@@ -1265,12 +1310,45 @@ export class GameEngine {
       }
       return;
     }
-    this.startStaffSwing();
+    this.startWeaponAttack();
   }
 
-  private startStaffSwing() {
-    this.comboStep = (this.comboStep % 3) + 1;
-    this.attackDuration = (this.comboStep === 3 ? 0.42 : 0.31) / this.stats.attackSpeed;
+  private getWeaponType(): WeaponType {
+    return this.progress.equipped.staff.weaponType ?? 'staff';
+  }
+
+  private updatePlayerWeaponModel() {
+    if (!this.playerRig) return;
+    const weapon = this.getWeaponType();
+    this.playerRig.staffGroup.visible = weapon === 'staff';
+    this.playerRig.swordGroup.visible = weapon === 'sword';
+    this.playerRig.gunGroup.visible = weapon === 'gun';
+    this.playerRig.laptopGroup.visible = weapon === 'hex_hacker';
+    for (const outfit of this.playerRig.hackerOutfitMaterials) {
+      outfit.material.color.setHex(weapon === 'hex_hacker' ? outfit.hackerColor : outfit.normalColor);
+    }
+  }
+
+  private updateHackTowerVisual(tower: WorldProps['hackTowers'][number]) {
+    const material = tower.core.material as THREE.MeshStandardMaterial;
+    const hacked = tower.activeRemaining > 0;
+    const offline = !hacked && tower.cooldownRemaining > 0;
+    material.color.setHex(hacked ? 0xf8fafc : offline ? 0x475569 : tower.color);
+    material.emissive.setHex(offline ? 0x1e293b : tower.color);
+    material.emissiveIntensity = hacked ? 3.2 : offline ? 0.2 : 1.8;
+  }
+
+  private startWeaponAttack() {
+    const weapon = this.getWeaponType();
+    this.comboStep = weapon === 'gun' ? 1 : (this.comboStep % 3) + 1;
+    const baseDuration = weapon === 'hex_hacker'
+      ? 0.48
+      : weapon === 'gun'
+      ? 0.38
+      : weapon === 'sword'
+      ? (this.comboStep === 3 ? 0.34 : 0.24)
+      : (this.comboStep === 3 ? 0.42 : 0.31);
+    this.attackDuration = baseDuration / this.stats.attackSpeed;
     this.attackTimer = this.attackDuration;
     this.swingHitChecked = false;
     this.swingHitIds.clear();
@@ -1278,17 +1356,32 @@ export class GameEngine {
     const aimDir = this.getAimDirection();
     this.playerYaw = Math.atan2(aimDir.x, aimDir.z);
 
-    // Subtle forward lunge for responsive game feel
-    this.playerVel.x += aimDir.x * (this.comboStep === 3 ? 9.5 : 5.5);
-    this.playerVel.z += aimDir.z * (this.comboStep === 3 ? 9.5 : 5.5);
+    if (weapon === 'gun') {
+      soundSynth.playShot();
+      return;
+    }
+    if (weapon === 'hex_hacker') {
+      soundSynth.playHack();
+      return;
+    }
+
+    const lunge = weapon === 'sword'
+      ? (this.comboStep === 3 ? 7.5 : 4.2)
+      : (this.comboStep === 3 ? 9.5 : 5.5);
+    this.playerVel.x += aimDir.x * lunge;
+    this.playerVel.z += aimDir.z * lunge;
 
     soundSynth.playSwing(this.comboStep);
 
-    // Create 3D glowing staff slash arc mesh
+    // Create a glowing melee arc for staff and sword attacks.
     const arcLen = this.comboStep === 3 ? Math.PI * 1.45 : Math.PI * 0.95;
-    const arcRadius = this.comboStep === 3 ? 3.5 : 2.85;
+    const arcRadius = weapon === 'sword'
+      ? (this.comboStep === 3 ? 3.35 : 2.65)
+      : (this.comboStep === 3 ? 3.5 : 2.85);
     const slashGeo = new THREE.RingGeometry(arcRadius * 0.48, arcRadius, 24, 1, -arcLen / 2, arcLen);
-    const slashColor = this.comboStep === 3 ? 0xfbbf24 : 0x38bdf8;
+    const slashColor = weapon === 'sword'
+      ? (this.comboStep === 3 ? 0xfbbf24 : 0xfb7185)
+      : (this.comboStep === 3 ? 0xfbbf24 : 0x38bdf8);
     const slashMat = new THREE.MeshBasicMaterial({
       color: slashColor,
       transparent: true,
@@ -1315,9 +1408,83 @@ export class GameEngine {
     });
   }
 
+  private executeWeaponAttack(step: number) {
+    if (this.getWeaponType() === 'hex_hacker') {
+      this.executeEnemyHack();
+      return;
+    }
+    if (this.getWeaponType() === 'gun') {
+      const aimDir = this.getAimDirection();
+      this.playerYaw = Math.atan2(aimDir.x, aimDir.z);
+      const origin = this.playerPos.clone().addScaledVector(aimDir, 0.9);
+      origin.y += 1.25;
+      const mesh = new THREE.Mesh(
+        this.boltGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
+      );
+      mesh.scale.set(0.55, 0.55, 1.8);
+      mesh.position.copy(origin);
+      mesh.lookAt(origin.clone().add(aimDir));
+      this.scene.add(mesh);
+      this.projectiles.push({
+        mesh,
+        pos: origin,
+        vel: aimDir.clone().multiplyScalar(38),
+        fromPlayer: true,
+        damage: Math.round(this.stats.attack * 0.9),
+        radius: 0.35,
+        life: 1.5,
+        chainsLeft: 0,
+        piercing: false,
+        hitIds: new Set(),
+        damageType: 'normal',
+      });
+      this.spawnBurst(origin, 0xfbbf24, 5);
+      return;
+    }
+    this.executeStaffHit(step);
+  }
+
+  private executeEnemyHack() {
+    const aimDir = this.getAimDirection();
+    this.playerYaw = Math.atan2(aimDir.x, aimDir.z);
+    let target: EnemyInstance | null = null;
+    let bestDistance = 18;
+
+    for (const enemy of this.enemies) {
+      const dx = enemy.pos.x - this.playerPos.x;
+      const dz = enemy.pos.z - this.playerPos.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > bestDistance || distance < 0.1) continue;
+      const alignment = (dx * aimDir.x + dz * aimDir.z) / distance;
+      if (alignment < 0.35) continue;
+      target = enemy;
+      bestDistance = distance;
+    }
+
+    if (!target) {
+      this.notify('No enemy in Hex Hacker range');
+      return;
+    }
+
+    target.state = 'recover';
+    target.stateTimer = 2.8;
+    target.attackCooldown = Math.max(target.attackCooldown, 2.8);
+    target.chillTimer = Math.max(target.chillTimer, 2.8);
+    (target.rig.telegraphRing.material as THREE.MeshBasicMaterial).opacity = 0;
+    this.spawnFloatingText(target.pos, 'HACKED', 'magic');
+    this.spawnBurst(target.pos, 0x22d3ee, 12);
+    this.damageEnemy(target, this.stats.spellPower * 1.1 + this.stats.attack * 0.35, 'magic', true);
+  }
+
   private executeStaffHit(step: number) {
-    const reach = step === 3 ? 4.2 : 3.35;
-    const mult = step === 1 ? 1.0 : step === 2 ? 1.2 : 1.68;
+    const weapon = this.getWeaponType();
+    const reach = weapon === 'sword'
+      ? (step === 3 ? 4.0 : 3.15)
+      : (step === 3 ? 4.2 : 3.35);
+    const mult = weapon === 'sword'
+      ? (step === 1 ? 1.05 : step === 2 ? 1.25 : 1.6)
+      : (step === 1 ? 1.0 : step === 2 ? 1.2 : 1.68);
     const forwardX = Math.sin(this.playerYaw);
     const forwardZ = Math.cos(this.playerYaw);
 
@@ -1442,7 +1609,8 @@ export class GameEngine {
     allowEffects: boolean,
   ): number {
     const isCrit = dmgType !== 'burn' && Math.random() < this.stats.critChance;
-    const finalDmg = Math.max(1, Math.round(rawAmount * (isCrit ? 1.75 : 1.0)));
+    const overclockMult = this.hackBuffs.overclock > 0 ? 1.3 : 1.0;
+    const finalDmg = Math.max(1, Math.round(rawAmount * overclockMult * (isCrit ? 1.75 : 1.0)));
 
     enemy.hp -= finalDmg;
     enemy.hitFlash = 0.12;
@@ -1482,6 +1650,21 @@ export class GameEngine {
             chained++;
             this.damageEnemy(other, finalDmg * 0.45, 'magic', false);
           }
+        }
+      }
+      if (this.hackBuffs.life_leech > 0) {
+        const heal = Math.max(1, Math.round(finalDmg * 0.18));
+        this.hp = Math.min(this.stats.maxHp, this.hp + heal);
+        this.spawnFloatingText(this.playerPos, `+${heal}`, 'heal');
+      }
+      if (this.hackBuffs.chain_lightning > 0) {
+        const nearby = this.enemies
+          .filter((other) => other.id !== enemy.id && other.pos.distanceTo(enemy.pos) <= 8)
+          .sort((a, b) => a.pos.distanceTo(enemy.pos) - b.pos.distanceTo(enemy.pos))
+          .slice(0, 3);
+        for (const other of nearby) {
+          this.spawnBurst(other.pos, 0xa78bfa, 5);
+          this.damageEnemy(other, finalDmg * 0.38, 'magic', false);
         }
       }
     }
@@ -1781,7 +1964,7 @@ export class GameEngine {
             const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
             if (d <= p.radius + e.radius) {
               p.hitIds.add(e.id);
-              this.damageEnemy(e, p.damage, 'magic', true);
+              this.damageEnemy(e, p.damage, p.damageType ?? 'magic', true);
 
               if (p.chainsLeft > 0) {
                 p.chainsLeft -= 1;
@@ -1930,6 +2113,25 @@ export class GameEngine {
         return;
       }
     }
+    for (const tower of this.world.hackTowers) {
+      if (tower.position.distanceTo(this.playerPos) >= 5.2) continue;
+      if (tower.cooldownRemaining > 0) {
+        this.notify(`${tower.name} recharging · ${Math.ceil(tower.cooldownRemaining)}s`);
+        return;
+      }
+
+      const duration = 18;
+      tower.cooldownRemaining = 42;
+      tower.activeRemaining = duration;
+      this.hackBuffs[tower.effect] = duration;
+      this.updateHackTowerVisual(tower);
+      soundSynth.playHack();
+      this.createRingVfx(tower.position, tower.color, 0.5, 6.0, 0.55);
+      this.spawnBurst(tower.position, tower.color, 22);
+      this.notify(`${tower.name} breached · ${HACK_EFFECT_LABELS[tower.effect]} active`, 'epic');
+      this.pushHudSnapshot();
+      return;
+    }
   }
 
   private spawnGearDrop(pos: THREE.Vector3, gear: GearItem) {
@@ -2060,7 +2262,10 @@ export class GameEngine {
     // Staff / Arm Animation
     if (this.attackTimer > 0) {
       const p = 1 - this.attackTimer / this.attackDuration;
-      if (this.comboStep === 1) {
+      if (this.getWeaponType() === 'gun') {
+        this.playerRig.rightArmPivot.rotation.set(-0.18, 0, -0.5);
+        this.playerRig.leftArmPivot.rotation.set(-0.18, 0, 0.35);
+      } else if (this.comboStep === 1) {
         this.playerRig.rightArmPivot.rotation.set(-0.65, THREE.MathUtils.lerp(-1.2, 1.35, p), -0.8);
       } else if (this.comboStep === 2) {
         this.playerRig.rightArmPivot.rotation.set(-0.7, THREE.MathUtils.lerp(1.35, -1.25, p), -0.6);
@@ -2246,6 +2451,16 @@ export class GameEngine {
         break;
       }
     }
+    if (!nearbyPrompt) {
+      for (const tower of this.world.hackTowers) {
+        if (tower.position.distanceTo(this.playerPos) < 5.2) {
+          nearbyPrompt = tower.cooldownRemaining > 0
+            ? `${tower.name} recharging · ${Math.ceil(tower.cooldownRemaining)}s`
+            : `Press E to Hack ${tower.name} · ${HACK_EFFECT_LABELS[tower.effect]}`;
+          break;
+        }
+      }
+    }
     if (!nearbyPrompt && this.playerPos.distanceTo(this.world.shrinePosition) < 4.5) {
       nearbyPrompt = 'Cyber Oasis Sanctuary · Rapid HP & Mana Regen';
     }
@@ -2272,6 +2487,13 @@ export class GameEngine {
       z: this.world.shrinePosition.z / WORLD_PLAYABLE_RADIUS,
       kind: 'shrine',
     });
+    for (const tower of this.world.hackTowers) {
+      radarBlips.push({
+        x: tower.position.x / WORLD_PLAYABLE_RADIUS,
+        z: tower.position.z / WORLD_PLAYABLE_RADIUS,
+        kind: 'tower',
+      });
+    }
     for (const l of this.lootDrops) {
       if (l.kind === 'gear') {
         radarBlips.push({
@@ -2302,6 +2524,7 @@ export class GameEngine {
       comboStep: this.comboStep,
       overdriveRemaining: this.overdriveTimer,
       sanctuaryRemaining: this.sanctuaryTimer,
+      hackBuffs: { ...this.hackBuffs },
       dashCooldownRemaining: this.dashCooldownTimer,
       dashCooldownTotal: this.stats.dashCooldown,
       spellCooldowns: { ...this.spellCooldowns },
