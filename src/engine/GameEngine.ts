@@ -2270,8 +2270,17 @@ export class GameEngine {
     this.playerRig.bodyPivot.position.y = Math.sin(this.elapsed * 2.2) * 0.025;
     this.playerRig.cloakBack.rotation.x = 0.16 + Math.sin(this.elapsed * 2.1) * 0.06;
     this.playerRig.hairTail.rotation.x = Math.sin(this.elapsed * 2.6) * 0.08;
-    this.playerRig.rightArmPivot.rotation.set(-0.22, 0, -0.14);
-    this.playerRig.leftArmPivot.rotation.set(0.08, 0, 0.14);
+    if (this.getWeaponType() === 'hex_hacker') {
+      this.animateLaptopHoldPose();
+    } else {
+      this.playerRig.rightArmPivot.rotation.set(-0.22, 0, -0.14);
+      this.playerRig.leftArmPivot.rotation.set(0.08, 0, 0.14);
+    }
+  }
+
+  private animateLaptopHoldPose() {
+    this.playerRig.rightArmPivot.rotation.set(-1.0, 0, -0.12);
+    this.playerRig.leftArmPivot.rotation.set(-0.75, 0, 0.38);
   }
 
   private animatePlayerPose(dt: number, speed: number) {
@@ -2300,7 +2309,10 @@ export class GameEngine {
     // Staff / Arm Animation
     if (this.attackTimer > 0) {
       const p = 1 - this.attackTimer / this.attackDuration;
-      if (this.getWeaponType() === 'gun') {
+      const weapon = this.getWeaponType();
+      if (weapon === 'hex_hacker') {
+        this.animateLaptopHoldPose();
+      } else if (weapon === 'gun') {
         this.playerRig.rightArmPivot.rotation.set(-0.18, 0, -0.5);
         this.playerRig.leftArmPivot.rotation.set(-0.18, 0, 0.35);
       } else if (this.comboStep === 1) {
@@ -2310,14 +2322,20 @@ export class GameEngine {
       } else {
         this.playerRig.rightArmPivot.rotation.set(THREE.MathUtils.lerp(-2.2, 0.85, p), 0, -0.15);
       }
-      this.playerRig.leftArmPivot.rotation.set(-0.4, 0, 0.4);
+      if (weapon !== 'hex_hacker') {
+        this.playerRig.leftArmPivot.rotation.set(-0.4, 0, 0.4);
+      }
     } else {
-      const armSwing = Math.sin(strideFreq) * 0.45 * moveNorm;
-      this.playerRig.leftArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.leftArmPivot.rotation.x, armSwing, 12, dt);
-      this.playerRig.leftArmPivot.rotation.z = 0.16;
-      this.playerRig.rightArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.x, -0.26 - armSwing * 0.5, 12, dt);
-      this.playerRig.rightArmPivot.rotation.y = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.y, 0, 12, dt);
-      this.playerRig.rightArmPivot.rotation.z = -0.16;
+      if (this.getWeaponType() === 'hex_hacker') {
+        this.animateLaptopHoldPose();
+      } else {
+        const armSwing = Math.sin(strideFreq) * 0.45 * moveNorm;
+        this.playerRig.leftArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.leftArmPivot.rotation.x, armSwing, 12, dt);
+        this.playerRig.leftArmPivot.rotation.z = 0.16;
+        this.playerRig.rightArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.x, -0.26 - armSwing * 0.5, 12, dt);
+        this.playerRig.rightArmPivot.rotation.y = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.y, 0, 12, dt);
+        this.playerRig.rightArmPivot.rotation.z = -0.16;
+      }
     }
   }
 

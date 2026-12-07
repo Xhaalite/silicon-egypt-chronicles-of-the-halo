@@ -501,6 +501,7 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
 
   const swordGroup = new THREE.Group();
   swordGroup.position.set(0.02, -0.54, 0.06);
+  swordGroup.rotation.x = Math.PI / 2;
   swordGroup.visible = false;
   rightArmPivot.add(swordGroup);
   const swordBladeMat = new THREE.MeshStandardMaterial({
@@ -553,8 +554,7 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
   gunGroup.add(gunCore);
 
   const laptopGroup = new THREE.Group();
-  laptopGroup.position.set(0, 1.1, 0.42);
-  laptopGroup.rotation.x = -0.08;
+  laptopGroup.position.set(0, 1.1, 0.58);
   laptopGroup.visible = false;
   bodyPivot.add(laptopGroup);
   const laptopBodyMat = new THREE.MeshStandardMaterial({
@@ -563,23 +563,23 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
     roughness: 0.3,
   });
   const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.055, 0.46), laptopBodyMat);
-  laptopBase.position.set(0, 0, 0.12);
   laptopGroup.add(laptopBase);
   const laptopScreenBack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.5, 0.045), laptopBodyMat);
-  laptopScreenBack.position.set(0, 0.27, -0.14);
+  laptopScreenBack.position.set(0, 0.27, 0.14);
   laptopGroup.add(laptopScreenBack);
   const laptopScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.62, 0.4),
     new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
   );
-  laptopScreen.position.set(0, 0.28, -0.112);
+  laptopScreen.rotation.set(0.12, Math.PI, 0);
+  laptopScreen.position.set(0, 0.28, 0.112);
   laptopGroup.add(laptopScreen);
   const laptopKeyboard = new THREE.Mesh(
     new THREE.PlaneGeometry(0.5, 0.24),
     new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.72 }),
   );
   laptopKeyboard.rotation.x = -Math.PI / 2;
-  laptopKeyboard.position.set(0, 0.03, 0.13);
+  laptopKeyboard.position.set(0, 0.03, -0.12);
   laptopGroup.add(laptopKeyboard);
 
   return {

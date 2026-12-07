@@ -62,8 +62,8 @@ export function TitleScreen({
           </div>
 
           <div>
-            <p className="text-xs font-medium text-cyan-300 tracking-wide mb-1">
-              Princess of Silicon Egypt
+            <p className="text-xs font-medium text-cyan-300 tracking-wide mb-1 italic">
+              Princess Katruyah in...
             </p>
             <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-amber-50 leading-none text-balance">
               SILICON EGYPT
@@ -83,7 +83,7 @@ export function TitleScreen({
         </svg>
 
         <p className="text-sm md:text-base text-slate-300 leading-relaxed mb-7 max-w-md">
-          Master staff and sword combos, fire pulse guns, or equip Hex Hacker mode to breach enemy and tower systems. Shatter the Crimson Rift legions with arcane spells and forged relics.
+          How long can you survive? Master staff and sword combos, fire pulse guns, or equip Hex Hacker mode to breach enemy and tower systems. Shatter the Crimson Rift legions with arcane spells and forged relics. Activate your halo power to turn the tide of battle!
         </p>
 
         <label className="mb-3 flex max-w-sm items-center gap-3 text-xs text-slate-300">
