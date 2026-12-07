@@ -12,6 +12,7 @@ FROM nginx:stable AS runtime
 
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
+  && apt-get purge -y --auto-remove --no-install-recommends libexpat1 \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/dist/ /usr/share/nginx/html/
