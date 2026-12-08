@@ -134,7 +134,8 @@ function detectSoftwareWebGL(): boolean {
     const gpu = String(gl.getParameter(param));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
+  } catch (error) {
+    console.warn('Unable to determine whether WebGL is software-rendered.', error);
     return true;
   }
 }
@@ -280,7 +281,10 @@ export class GameEngine {
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
+    this.renderer.setSize(
+      container.clientWidth || window.innerWidth,
+      container.clientHeight || window.innerHeight,
+    );
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -291,7 +295,8 @@ export class GameEngine {
     this.scene.background = new THREE.Color(0x060913);
     this.scene.fog = new THREE.FogExp2(0x060913, 0.0082);
 
-    const aspect = (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight);
+    const aspect =
+      (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight);
     this.camera = new THREE.PerspectiveCamera(52, aspect, 0.2, 260);
 
     // Studio Environment Reflection (RoomEnvironment)
@@ -774,7 +779,10 @@ export class GameEngine {
       this.sanctuaryTickTimer = 0;
       const instantHeal = Math.round(this.stats.maxHp * 0.18 + this.stats.spellPower * 0.7);
       this.hp = Math.min(this.stats.maxHp, this.hp + instantHeal);
-      this.shield = Math.min(Math.round(this.stats.maxHp * 0.5), this.shield + Math.round(this.stats.spellPower * 1.1));
+      this.shield = Math.min(
+        Math.round(this.stats.maxHp * 0.5),
+        this.shield + Math.round(this.stats.spellPower * 1.1),
+      );
       this.spawnFloatingText(this.playerPos, `+${instantHeal} HP`, 'heal');
       this.createRingVfx(this.playerPos, 0xfbbf24, 0.5, 4.2, 0.45);
     }
@@ -904,7 +912,11 @@ export class GameEngine {
       const dist = 22 + Math.random() * 18;
       sx = this.playerPos.x + Math.cos(angle) * dist;
       sz = this.playerPos.z + Math.sin(angle) * dist;
-      if (this.world.obstacles.every((obstacle) => Math.hypot(sx - obstacle.x, sz - obstacle.z) > obstacle.radius + 1.2)) {
+      if (
+        this.world.obstacles.every(
+          (obstacle) => Math.hypot(sx - obstacle.x, sz - obstacle.z) > obstacle.radius + 1.2,
+        )
+      ) {
         break;
       }
     }
@@ -918,11 +930,43 @@ export class GameEngine {
     const enemyLevelBonus = Math.floor((this.progress.level - 1) / 3);
     const presets: Record<
       EnemyKind,
-      { name: string; hp: number; dmg: number; spd: number; rad: number; rng: number; boss: boolean }
+      {
+        name: string;
+        hp: number;
+        dmg: number;
+        spd: number;
+        rad: number;
+        rng: number;
+        boss: boolean;
+      }
     > = {
-      scarab: { name: 'Corrupted Scarab', hp: 58, dmg: 11, spd: 6.4, rad: 0.85, rng: 2.0, boss: false },
-      stalker: { name: 'Silicon Stalker', hp: 105, dmg: 17, spd: 4.7, rad: 0.9, rng: 2.35, boss: false },
-      wraith: { name: 'Obelisk Wraith', hp: 88, dmg: 15, spd: 3.6, rad: 0.9, rng: 11.5, boss: false },
+      scarab: {
+        name: 'Corrupted Scarab',
+        hp: 58,
+        dmg: 11,
+        spd: 6.4,
+        rad: 0.85,
+        rng: 2.0,
+        boss: false,
+      },
+      stalker: {
+        name: 'Silicon Stalker',
+        hp: 105,
+        dmg: 17,
+        spd: 4.7,
+        rad: 0.9,
+        rng: 2.35,
+        boss: false,
+      },
+      wraith: {
+        name: 'Obelisk Wraith',
+        hp: 88,
+        dmg: 15,
+        spd: 3.6,
+        rad: 0.9,
+        rng: 11.5,
+        boss: false,
+      },
       warden: {
         name: this.wave >= 5 ? 'Apex Anubis Mech-Warden' : 'Anubis Rift Sentinel',
         hp: 460,
@@ -947,9 +991,7 @@ export class GameEngine {
       yaw: 0,
       hp: maxHp,
       maxHp,
-      damage: Math.round(
-        p.dmg * (1 + (this.wave - 1) * 0.16) * (1 + enemyLevelBonus * 0.12),
-      ),
+      damage: Math.round(p.dmg * (1 + (this.wave - 1) * 0.16) * (1 + enemyLevelBonus * 0.12)),
       speed: p.spd * (1 + enemyLevelBonus * 0.03),
       radius: p.rad,
       attackRange: p.rng,
@@ -1128,7 +1170,8 @@ export class GameEngine {
         this.spellCooldowns[key] = Math.max(0, this.spellCooldowns[key] - dt);
       }
     }
-    if (this.dashCooldownTimer > 0) this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
+    if (this.dashCooldownTimer > 0)
+      this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.comboWindowTimer > 0) {
       this.comboWindowTimer -= dt;
@@ -1148,8 +1191,8 @@ export class GameEngine {
       tower.cooldownRemaining = Math.max(0, tower.cooldownRemaining - dt);
       tower.activeRemaining = Math.max(0, tower.activeRemaining - dt);
       if (
-        activeBefore !== (tower.activeRemaining > 0)
-        || availableBefore !== (tower.cooldownRemaining <= 0)
+        activeBefore !== tower.activeRemaining > 0 ||
+        availableBefore !== tower.cooldownRemaining <= 0
       ) {
         this.updateHackTowerVisual(tower);
       }
@@ -1259,7 +1302,11 @@ export class GameEngine {
     if (this.hasPointerMoved) {
       this.updatePointerGroundPos();
       this.aimReticle.visible = true;
-      this.aimReticle.position.set(this.pointerWorld.x, groundHeightAt(this.pointerWorld.x, this.pointerWorld.z) + 0.08, this.pointerWorld.z);
+      this.aimReticle.position.set(
+        this.pointerWorld.x,
+        groundHeightAt(this.pointerWorld.x, this.pointerWorld.z) + 0.08,
+        this.pointerWorld.z,
+      );
       this.aimReticle.rotation.z = this.elapsed * 1.4;
     }
 
@@ -1363,7 +1410,9 @@ export class GameEngine {
     this.playerRig.gunGroup.visible = weapon === 'gun';
     this.playerRig.laptopGroup.visible = weapon === 'hex_hacker';
     for (const outfit of this.playerRig.hackerOutfitMaterials) {
-      outfit.material.color.setHex(weapon === 'hex_hacker' ? outfit.hackerColor : outfit.normalColor);
+      outfit.material.color.setHex(
+        weapon === 'hex_hacker' ? outfit.hackerColor : outfit.normalColor,
+      );
     }
   }
 
@@ -1379,13 +1428,18 @@ export class GameEngine {
   private startWeaponAttack() {
     const weapon = this.getWeaponType();
     this.comboStep = weapon === 'gun' ? 1 : (this.comboStep % 3) + 1;
-    const baseDuration = weapon === 'hex_hacker'
-      ? 0.48
-      : weapon === 'gun'
-      ? 0.38
-      : weapon === 'sword'
-      ? (this.comboStep === 3 ? 0.34 : 0.24)
-      : (this.comboStep === 3 ? 0.42 : 0.31);
+    const baseDuration =
+      weapon === 'hex_hacker'
+        ? 0.48
+        : weapon === 'gun'
+          ? 0.38
+          : weapon === 'sword'
+            ? this.comboStep === 3
+              ? 0.34
+              : 0.24
+            : this.comboStep === 3
+              ? 0.42
+              : 0.31;
     this.attackDuration = baseDuration / this.stats.attackSpeed;
     this.attackTimer = this.attackDuration;
     this.swingHitChecked = false;
@@ -1403,9 +1457,8 @@ export class GameEngine {
       return;
     }
 
-    const lunge = weapon === 'sword'
-      ? (this.comboStep === 3 ? 7.5 : 4.2)
-      : (this.comboStep === 3 ? 9.5 : 5.5);
+    const lunge =
+      weapon === 'sword' ? (this.comboStep === 3 ? 7.5 : 4.2) : this.comboStep === 3 ? 9.5 : 5.5;
     this.playerVel.x += aimDir.x * lunge;
     this.playerVel.z += aimDir.z * lunge;
 
@@ -1413,13 +1466,24 @@ export class GameEngine {
 
     // Create a glowing melee arc for staff and sword attacks.
     const arcLen = this.comboStep === 3 ? Math.PI * 1.45 : Math.PI * 0.95;
-    const arcRadius = weapon === 'sword'
-      ? (this.comboStep === 3 ? 3.35 : 2.65)
-      : (this.comboStep === 3 ? 3.5 : 2.85);
-    const slashGeo = new THREE.RingGeometry(arcRadius * 0.48, arcRadius, 24, 1, -arcLen / 2, arcLen);
-    const slashColor = weapon === 'sword'
-      ? (this.comboStep === 3 ? 0xfbbf24 : 0xfb7185)
-      : (this.comboStep === 3 ? 0xfbbf24 : 0x38bdf8);
+    const arcRadius =
+      weapon === 'sword' ? (this.comboStep === 3 ? 3.35 : 2.65) : this.comboStep === 3 ? 3.5 : 2.85;
+    const slashGeo = new THREE.RingGeometry(
+      arcRadius * 0.48,
+      arcRadius,
+      24,
+      1,
+      -arcLen / 2,
+      arcLen,
+    );
+    const slashColor =
+      weapon === 'sword'
+        ? this.comboStep === 3
+          ? 0xfbbf24
+          : 0xfb7185
+        : this.comboStep === 3
+          ? 0xfbbf24
+          : 0x38bdf8;
     const slashMat = new THREE.MeshBasicMaterial({
       color: slashColor,
       transparent: true,
@@ -1456,10 +1520,7 @@ export class GameEngine {
       this.playerYaw = Math.atan2(aimDir.x, aimDir.z);
       const origin = this.playerPos.clone().addScaledVector(aimDir, 0.9);
       origin.y += 1.25;
-      const mesh = new THREE.Mesh(
-        this.boltGeo,
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
-      );
+      const mesh = new THREE.Mesh(this.boltGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
       mesh.scale.set(0.55, 0.55, 1.8);
       mesh.position.copy(origin);
       mesh.lookAt(origin.clone().add(aimDir));
@@ -1517,12 +1578,19 @@ export class GameEngine {
 
   private executeStaffHit(step: number) {
     const weapon = this.getWeaponType();
-    const reach = weapon === 'sword'
-      ? (step === 3 ? 4.0 : 3.15)
-      : (step === 3 ? 4.2 : 3.35);
-    const mult = weapon === 'sword'
-      ? (step === 1 ? 1.05 : step === 2 ? 1.25 : 1.6)
-      : (step === 1 ? 1.0 : step === 2 ? 1.2 : 1.68);
+    const reach = weapon === 'sword' ? (step === 3 ? 4.0 : 3.15) : step === 3 ? 4.2 : 3.35;
+    const mult =
+      weapon === 'sword'
+        ? step === 1
+          ? 1.05
+          : step === 2
+            ? 1.25
+            : 1.6
+        : step === 1
+          ? 1.0
+          : step === 2
+            ? 1.2
+            : 1.68;
     const forwardX = Math.sin(this.playerYaw);
     const forwardZ = Math.cos(this.playerYaw);
 
@@ -1620,7 +1688,9 @@ export class GameEngine {
       const camForwardZ = -Math.cos(this.cameraYaw);
       const camRightX = Math.cos(this.cameraYaw);
       const camRightZ = -Math.sin(this.cameraYaw);
-      this.dashDir.set(camForwardX * -moveZ + camRightX * moveX, 0, camForwardZ * -moveZ + camRightZ * moveX).normalize();
+      this.dashDir
+        .set(camForwardX * -moveZ + camRightX * moveX, 0, camForwardZ * -moveZ + camRightZ * moveX)
+        .normalize();
     } else {
       this.dashDir.set(Math.sin(this.playerYaw), 0, Math.cos(this.playerYaw)).normalize();
     }
@@ -1656,9 +1726,14 @@ export class GameEngine {
     soundSynth.playHit(isCrit);
 
     const label = isCrit ? `${finalDmg}!` : `${finalDmg}`;
-    const textKind = dmgType === 'burn' ? 'burn' : isCrit ? 'crit' : dmgType === 'magic' ? 'magic' : 'normal';
+    const textKind =
+      dmgType === 'burn' ? 'burn' : isCrit ? 'crit' : dmgType === 'magic' ? 'magic' : 'normal';
     this.spawnFloatingText(enemy.pos, label, textKind);
-    this.spawnBurst(enemy.pos, isCrit ? 0xfbbf24 : dmgType === 'burn' ? 0xf43f5e : 0x38bdf8, isCrit ? 12 : 6);
+    this.spawnBurst(
+      enemy.pos,
+      isCrit ? 0xfbbf24 : dmgType === 'burn' ? 0xf43f5e : 0x38bdf8,
+      isCrit ? 12 : 6,
+    );
 
     if (isCrit) {
       this.camShake = Math.max(this.camShake, 0.14);
@@ -1733,7 +1808,11 @@ export class GameEngine {
 
     // Drop Gear or Consumable
     if (enemy.isBoss || Math.random() < 0.34) {
-      const forced: ItemRarity | undefined = enemy.isBoss ? (this.wave >= 5 ? 'mythic' : 'epic') : undefined;
+      const forced: ItemRarity | undefined = enemy.isBoss
+        ? this.wave >= 5
+          ? 'mythic'
+          : 'epic'
+        : undefined;
       this.spawnGearDrop(enemy.pos, generateLootItem(this.wave, forced));
     } else if (Math.random() < 0.25) {
       const types: ConsumableType[] = ['health_vial', 'mana_cell', 'overdrive_core'];
@@ -1840,7 +1919,12 @@ export class GameEngine {
       } else {
         e.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
         e.stateTimer -= dt;
-        e.rig.weaponPivot.rotation.x = THREE.MathUtils.damp(e.rig.weaponPivot.rotation.x, 0, 10, dt);
+        e.rig.weaponPivot.rotation.x = THREE.MathUtils.damp(
+          e.rig.weaponPivot.rotation.x,
+          0,
+          10,
+          dt,
+        );
         if (e.stateTimer <= 0) {
           e.state = 'chase';
         }
@@ -2145,7 +2229,10 @@ export class GameEngine {
         ch.beacon.visible = false;
         soundSynth.playLevelUp();
         this.spawnBurst(ch.position, 0xfbbf24, 24);
-        this.spawnGearDrop(ch.position, generateLootItem(this.wave + 1, Math.random() > 0.5 ? 'epic' : 'rare'));
+        this.spawnGearDrop(
+          ch.position,
+          generateLootItem(this.wave + 1, Math.random() > 0.5 ? 'epic' : 'rare'),
+        );
         this.spawnShardDrop(ch.position, 22);
         this.notify('Opened Ancient Data-Chest!', 'epic');
         return;
@@ -2220,7 +2307,11 @@ export class GameEngine {
   private spawnShardDrop(pos: THREE.Vector3, shards: number) {
     const group = new THREE.Group();
     const gy = groundHeightAt(pos.x, pos.z);
-    group.position.set(pos.x + (Math.random() - 0.5) * 1.4, gy, pos.z + (Math.random() - 0.5) * 1.4);
+    group.position.set(
+      pos.x + (Math.random() - 0.5) * 1.4,
+      gy,
+      pos.z + (Math.random() - 0.5) * 1.4,
+    );
     const mesh = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
       new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
@@ -2243,7 +2334,11 @@ export class GameEngine {
     const hex = type === 'health_vial' ? 0x10b981 : type === 'mana_cell' ? 0x22d3ee : 0xf59e0b;
     const group = new THREE.Group();
     const gy = groundHeightAt(pos.x, pos.z);
-    group.position.set(pos.x + (Math.random() - 0.5) * 1.2, gy, pos.z + (Math.random() - 0.5) * 1.2);
+    group.position.set(
+      pos.x + (Math.random() - 0.5) * 1.2,
+      gy,
+      pos.z + (Math.random() - 0.5) * 1.2,
+    );
     const mesh = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.16, 0.42, 8),
       new THREE.MeshBasicMaterial({ color: hex }),
@@ -2295,12 +2390,28 @@ export class GameEngine {
       this.playerRig.rightLegPivot.rotation.x = -Math.sin(strideFreq) * 0.65 * moveNorm;
       this.playerRig.bodyPivot.rotation.x = 0.14 * moveNorm;
       this.playerRig.bodyPivot.position.y = Math.abs(Math.sin(strideFreq)) * 0.06 * moveNorm;
-      this.playerRig.cloakBack.rotation.x = 0.25 + 0.55 * moveNorm + Math.sin(this.elapsed * 7) * 0.08;
+      this.playerRig.cloakBack.rotation.x =
+        0.25 + 0.55 * moveNorm + Math.sin(this.elapsed * 7) * 0.08;
       this.playerRig.hairTail.rotation.x = 0.35 * moveNorm + Math.sin(this.elapsed * 8) * 0.1;
     } else {
-      this.playerRig.leftLegPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.leftLegPivot.rotation.x, 0, 12, dt);
-      this.playerRig.rightLegPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.rightLegPivot.rotation.x, 0, 12, dt);
-      this.playerRig.bodyPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.bodyPivot.rotation.x, 0, 12, dt);
+      this.playerRig.leftLegPivot.rotation.x = THREE.MathUtils.damp(
+        this.playerRig.leftLegPivot.rotation.x,
+        0,
+        12,
+        dt,
+      );
+      this.playerRig.rightLegPivot.rotation.x = THREE.MathUtils.damp(
+        this.playerRig.rightLegPivot.rotation.x,
+        0,
+        12,
+        dt,
+      );
+      this.playerRig.bodyPivot.rotation.x = THREE.MathUtils.damp(
+        this.playerRig.bodyPivot.rotation.x,
+        0,
+        12,
+        dt,
+      );
       this.playerRig.bodyPivot.position.y = Math.sin(this.elapsed * 2.2) * 0.025;
       this.playerRig.cloakBack.rotation.x = 0.16 + Math.sin(this.elapsed * 2.1) * 0.05;
       this.playerRig.hairTail.rotation.x = Math.sin(this.elapsed * 2.4) * 0.06;
@@ -2330,10 +2441,25 @@ export class GameEngine {
         this.animateLaptopHoldPose();
       } else {
         const armSwing = Math.sin(strideFreq) * 0.45 * moveNorm;
-        this.playerRig.leftArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.leftArmPivot.rotation.x, armSwing, 12, dt);
+        this.playerRig.leftArmPivot.rotation.x = THREE.MathUtils.damp(
+          this.playerRig.leftArmPivot.rotation.x,
+          armSwing,
+          12,
+          dt,
+        );
         this.playerRig.leftArmPivot.rotation.z = 0.16;
-        this.playerRig.rightArmPivot.rotation.x = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.x, -0.26 - armSwing * 0.5, 12, dt);
-        this.playerRig.rightArmPivot.rotation.y = THREE.MathUtils.damp(this.playerRig.rightArmPivot.rotation.y, 0, 12, dt);
+        this.playerRig.rightArmPivot.rotation.x = THREE.MathUtils.damp(
+          this.playerRig.rightArmPivot.rotation.x,
+          -0.26 - armSwing * 0.5,
+          12,
+          dt,
+        );
+        this.playerRig.rightArmPivot.rotation.y = THREE.MathUtils.damp(
+          this.playerRig.rightArmPivot.rotation.y,
+          0,
+          12,
+          dt,
+        );
         this.playerRig.rightArmPivot.rotation.z = -0.16;
       }
     }
@@ -2341,7 +2467,12 @@ export class GameEngine {
 
   private updateCamera(dt: number) {
     this.camLookTarget.x = THREE.MathUtils.damp(this.camLookTarget.x, this.playerPos.x, 10, dt);
-    this.camLookTarget.y = THREE.MathUtils.damp(this.camLookTarget.y, this.playerPos.y + 1.35, 10, dt);
+    this.camLookTarget.y = THREE.MathUtils.damp(
+      this.camLookTarget.y,
+      this.playerPos.y + 1.35,
+      10,
+      dt,
+    );
     this.camLookTarget.z = THREE.MathUtils.damp(this.camLookTarget.z, this.playerPos.z, 10, dt);
 
     const horizDist = Math.cos(this.cameraPitch) * this.cameraDistance;
@@ -2418,7 +2549,13 @@ export class GameEngine {
     _raycaster.ray.intersectPlane(_groundPlane, this.pointerWorld);
   }
 
-  private createRingVfx(pos: THREE.Vector3, hex: number, startR: number, endR: number, duration: number) {
+  private createRingVfx(
+    pos: THREE.Vector3,
+    hex: number,
+    startR: number,
+    endR: number,
+    duration: number,
+  ) {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 1.0, 32),
       new THREE.MeshBasicMaterial({
@@ -2460,7 +2597,11 @@ export class GameEngine {
     }
   }
 
-  private spawnFloatingText(worldPos: THREE.Vector3, text: string, kind: FloatingDamageText['kind']) {
+  private spawnFloatingText(
+    worldPos: THREE.Vector3,
+    text: string,
+    kind: FloatingDamageText['kind'],
+  ) {
     const v = _vec3B.set(worldPos.x, worldPos.y + 1.9, worldPos.z).project(this.camera);
     if (v.z > 1) return;
     const x = ((v.x + 1) / 2) * (this.container.clientWidth || window.innerWidth);
@@ -2510,9 +2651,10 @@ export class GameEngine {
     if (!nearbyPrompt) {
       for (const tower of this.world.hackTowers) {
         if (tower.position.distanceTo(this.playerPos) < 5.2) {
-          nearbyPrompt = tower.cooldownRemaining > 0
-            ? `${tower.name} recharging · ${Math.ceil(tower.cooldownRemaining)}s`
-            : `Press E to Hack ${tower.name} · ${HACK_EFFECT_LABELS[tower.effect]}`;
+          nearbyPrompt =
+            tower.cooldownRemaining > 0
+              ? `${tower.name} recharging · ${Math.ceil(tower.cooldownRemaining)}s`
+              : `Press E to Hack ${tower.name} · ${HACK_EFFECT_LABELS[tower.effect]}`;
           break;
         }
       }

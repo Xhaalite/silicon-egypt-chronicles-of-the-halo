@@ -7,7 +7,13 @@ import { TitleScreen } from './components/TitleScreen';
 import { createInitialProgress } from './data/gameData';
 import { isGameSave, isHighScore } from './data/saveValidation';
 import { GameEngine } from './engine/GameEngine';
-import type { GameSaveData, GamePhase, HighScoreEntry, HudSnapshot, PlayerProgressState } from './types/game';
+import type {
+  GameSaveData,
+  GamePhase,
+  HighScoreEntry,
+  HudSnapshot,
+  PlayerProgressState,
+} from './types/game';
 
 type ActiveDrawer = 'none' | 'inventory' | 'skills';
 
@@ -36,11 +42,15 @@ export default function App() {
   const [drawer, setDrawer] = useState<ActiveDrawer>('none');
   const [saves, setSaves] = useState<GameSaveData[]>(() => loadCollection(SAVES_KEY, isGameSave));
   const [newAdventureName, setNewAdventureName] = useState('My Adventure');
-  const [highScores, setHighScores] = useState<HighScoreEntry[]>(() => loadCollection(SCORES_KEY, isHighScore));
+  const [highScores, setHighScores] = useState<HighScoreEntry[]>(() =>
+    loadCollection(SCORES_KEY, isHighScore),
+  );
   const [storageNotice, setStorageNotice] = useState('');
   const [musicEnabled, setMusicEnabled] = useState(() => {
     try {
-      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as { musicEnabled?: unknown };
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as {
+        musicEnabled?: unknown;
+      };
       return typeof settings.musicEnabled === 'boolean' ? settings.musicEnabled : true;
     } catch (error) {
       console.error('Unable to load audio settings:', error);
@@ -49,7 +59,9 @@ export default function App() {
   });
   const [volume, setVolume] = useState(() => {
     try {
-      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as { volume?: unknown };
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') as {
+        volume?: unknown;
+      };
       return typeof settings.volume === 'number' && Number.isFinite(settings.volume)
         ? Math.max(0, Math.min(1, settings.volume))
         : 0.7;
@@ -158,13 +170,16 @@ export default function App() {
     const engine = engineRef.current;
     if (!engine || (phaseRef.current !== 'playing' && phaseRef.current !== 'paused')) return;
 
-    const checkpointId = activeSaveIdRef.current
-      ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const checkpointId =
+      activeSaveIdRef.current ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const checkpoint = {
       ...engine.saveGame(activeSaveNameRef.current),
       id: checkpointId,
     };
-    const next = [checkpoint, ...savesRef.current.filter((save) => save.id !== checkpointId)].slice(0, 20);
+    const next = [checkpoint, ...savesRef.current.filter((save) => save.id !== checkpointId)].slice(
+      0,
+      20,
+    );
     try {
       localStorage.setItem(SAVES_KEY, JSON.stringify(next));
       activeSaveIdRef.current = checkpointId;
@@ -172,7 +187,9 @@ export default function App() {
       setSaves(next);
     } catch (error) {
       console.error('Unable to save automatic checkpoint:', error);
-      setStorageNotice('Automatic checkpoint could not be saved. Check this browser’s storage settings.');
+      setStorageNotice(
+        'Automatic checkpoint could not be saved. Check this browser’s storage settings.',
+      );
     }
   }, []);
 
@@ -241,8 +258,8 @@ export default function App() {
       const eng = engineRef.current;
       if (!eng) return;
       if (
-        e.target instanceof HTMLElement
-        && e.target.closest('input, textarea, select, [contenteditable="true"]')
+        e.target instanceof HTMLElement &&
+        e.target.closest('input, textarea, select, [contenteditable="true"]')
       ) {
         return;
       }
@@ -360,9 +377,16 @@ export default function App() {
         />
       )}
       {storageNotice && (
-        <div role="status" className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-cyan-500/50 bg-[#090e1a] px-4 py-2 text-sm text-cyan-100 shadow-xl">
+        <div
+          role="status"
+          className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-cyan-500/50 bg-[#090e1a] px-4 py-2 text-sm text-cyan-100 shadow-xl"
+        >
           {storageNotice}
-          <button type="button" onClick={() => setStorageNotice('')} className="ml-3 text-cyan-300 cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setStorageNotice('')}
+            className="ml-3 text-cyan-300 cursor-pointer"
+          >
             Dismiss
           </button>
         </div>

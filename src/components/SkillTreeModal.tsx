@@ -50,9 +50,7 @@ export function SkillTreeModal({ progress, onClose, onAllocate, onRespec }: Skil
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
           <div className="flex items-center gap-4">
-            <h2 className="font-display text-xl font-bold text-amber-50">
-              Halo Neural Matrix
-            </h2>
+            <h2 className="font-display text-xl font-bold text-amber-50">Halo Neural Matrix</h2>
             <span className="text-xs font-mono-num text-cyan-300">
               Available Skill Points: {progress.skillPoints}
             </span>
@@ -125,8 +123,8 @@ export function SkillTreeModal({ progress, onClose, onAllocate, onRespec }: Skil
                             rank > 0
                               ? `bg-slate-800/90 ${meta.accentBorder}`
                               : reqMet
-                              ? 'bg-slate-900/90 border-slate-700 hover:border-cyan-400 cursor-pointer'
-                              : 'bg-slate-950/80 border-slate-800/80 opacity-50'
+                                ? 'bg-slate-900/90 border-slate-700 hover:border-cyan-400 cursor-pointer'
+                                : 'bg-slate-950/80 border-slate-800/80 opacity-50'
                           } ${canBuy ? 'cursor-pointer' : ''}`}
                         >
                           <div className="flex items-center justify-between mb-1">

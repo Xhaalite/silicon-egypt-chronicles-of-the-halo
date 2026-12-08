@@ -64,9 +64,7 @@ export function InventoryModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
           <div className="flex items-center gap-4">
-            <h2 className="font-display text-xl font-bold text-amber-50">
-              Arsenal & Relic Forge
-            </h2>
+            <h2 className="font-display text-xl font-bold text-amber-50">Arsenal & Relic Forge</h2>
             <span className="text-xs font-mono-num text-amber-300">
               Silicon Shards: {progress.shards}
             </span>
@@ -145,7 +143,9 @@ export function InventoryModal({
                           {item.level > 0 ? `+${item.level}` : rar.label}
                         </span>
                       </div>
-                      <div className={`text-sm font-semibold truncate ${rar.text}`}>{item.name}</div>
+                      <div className={`text-sm font-semibold truncate ${rar.text}`}>
+                        {item.name}
+                      </div>
                     </button>
                   );
                 })}
@@ -257,7 +257,9 @@ export function InventoryModal({
                 {effStats.critChance && (
                   <div className="flex justify-between">
                     <span className="text-slate-400">Crit Chance</span>
-                    <span className="text-amber-300">+{Math.round(effStats.critChance * 100)}%</span>
+                    <span className="text-amber-300">
+                      +{Math.round(effStats.critChance * 100)}%
+                    </span>
                   </div>
                 )}
                 {effStats.moveSpeed && (
@@ -269,7 +271,9 @@ export function InventoryModal({
                 {effStats.cooldownHaste && (
                   <div className="flex justify-between">
                     <span className="text-slate-400">Cooldown Haste</span>
-                    <span className="text-cyan-300">+{Math.round(effStats.cooldownHaste * 100)}%</span>
+                    <span className="text-cyan-300">
+                      +{Math.round(effStats.cooldownHaste * 100)}%
+                    </span>
                   </div>
                 )}
               </div>

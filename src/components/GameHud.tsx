@@ -51,14 +51,14 @@ export function GameHud({
           ft.kind === 'crit'
             ? 'text-amber-300 text-lg font-bold'
             : ft.kind === 'magic'
-            ? 'text-cyan-300 text-base font-semibold'
-            : ft.kind === 'burn'
-            ? 'text-rose-400 text-sm font-semibold'
-            : ft.kind === 'heal'
-            ? 'text-emerald-300 text-sm font-semibold'
-            : ft.kind === 'player_hit'
-            ? 'text-rose-500 text-base font-bold'
-            : 'text-slate-100 text-sm font-semibold';
+              ? 'text-cyan-300 text-base font-semibold'
+              : ft.kind === 'burn'
+                ? 'text-rose-400 text-sm font-semibold'
+                : ft.kind === 'heal'
+                  ? 'text-emerald-300 text-sm font-semibold'
+                  : ft.kind === 'player_hit'
+                    ? 'text-rose-500 text-base font-bold'
+                    : 'text-slate-100 text-sm font-semibold';
         return (
           <div
             key={ft.id}
@@ -159,7 +159,9 @@ export function GameHud({
           {hud.activeBoss && (
             <div className="w-80 bg-[#090e1a]/92 border border-rose-500/60 rounded-lg px-3 py-2">
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-display font-semibold text-rose-300">{hud.activeBoss.name}</span>
+                <span className="font-display font-semibold text-rose-300">
+                  {hud.activeBoss.name}
+                </span>
                 <span className="font-mono-num text-slate-300">
                   {hud.activeBoss.hp}/{hud.activeBoss.maxHp}
                 </span>
@@ -167,7 +169,9 @@ export function GameHud({
               <div className="h-2 bg-slate-800 rounded-sm overflow-hidden">
                 <div
                   className="h-full bg-rose-500 transition-[width] duration-100"
-                  style={{ width: `${(hud.activeBoss.hp / Math.max(1, hud.activeBoss.maxHp)) * 100}%` }}
+                  style={{
+                    width: `${(hud.activeBoss.hp / Math.max(1, hud.activeBoss.maxHp)) * 100}%`,
+                  }}
                 />
               </div>
             </div>
@@ -233,14 +237,14 @@ export function GameHud({
                 b.kind === 'boss'
                   ? 'w-2.5 h-2.5 bg-rose-500'
                   : b.kind === 'enemy'
-                  ? 'w-1.5 h-1.5 bg-rose-400'
-                  : b.kind === 'tower'
-                  ? 'w-2.5 h-2.5 bg-fuchsia-400'
-                  : b.kind === 'chest'
-                  ? 'w-2 h-2 bg-amber-400'
-                  : b.kind === 'loot'
-                  ? 'w-1.5 h-1.5 bg-emerald-400'
-                  : 'w-2 h-2 bg-cyan-300';
+                    ? 'w-1.5 h-1.5 bg-rose-400'
+                    : b.kind === 'tower'
+                      ? 'w-2.5 h-2.5 bg-fuchsia-400'
+                      : b.kind === 'chest'
+                        ? 'w-2 h-2 bg-amber-400'
+                        : b.kind === 'loot'
+                          ? 'w-1.5 h-1.5 bg-emerald-400'
+                          : 'w-2 h-2 bg-cyan-300';
               return (
                 <span
                   key={idx}
@@ -309,7 +313,9 @@ export function GameHud({
                     style={{ height: `${pct}%` }}
                   />
                 )}
-                <span className="relative text-[10px] font-mono-num text-slate-400">{sp.keyHint}</span>
+                <span className="relative text-[10px] font-mono-num text-slate-400">
+                  {sp.keyHint}
+                </span>
                 <span
                   className="relative text-[11px] font-display font-semibold truncate max-w-[50px]"
                   style={{ color: sp.accentHex }}

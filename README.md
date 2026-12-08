@@ -16,21 +16,21 @@ The game runs entirely in the browser. It does not need a Gemini API key, applic
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| `W` `A` `S` `D` or arrow keys | Move |
-| Left mouse button or `J` | Attack / weapon combo |
-| Right mouse button | Cast Solar Circuit Bolt toward the cursor |
-| Hold and drag right mouse button | Rotate the camera |
-| Mouse wheel | Zoom the camera |
-| `Z` / `C` | Rotate the camera |
-| `1` / `2` / `3` / `4` | Cast Solar Circuit Bolt / Binary Nova / Crimson Firewall / Halo Sanctuary |
-| `Space` or left `Shift` | Dash |
-| `Q` / `R` / `F` | Use health vial / mana cell / overdrive core |
-| `E` | Open a nearby chest or hack a nearby tower |
-| `I` | Open or close the Arsenal inventory |
-| `K` | Open or close the skill tree |
-| `Escape` | Pause, resume, or close an open panel |
+| Input                            | Action                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `W` `A` `S` `D` or arrow keys    | Move                                                                      |
+| Left mouse button or `J`         | Attack / weapon combo                                                     |
+| Right mouse button               | Cast Solar Circuit Bolt toward the cursor                                 |
+| Hold and drag right mouse button | Rotate the camera                                                         |
+| Mouse wheel                      | Zoom the camera                                                           |
+| `Z` / `C`                        | Rotate the camera                                                         |
+| `1` / `2` / `3` / `4`            | Cast Solar Circuit Bolt / Binary Nova / Crimson Firewall / Halo Sanctuary |
+| `Space` or left `Shift`          | Dash                                                                      |
+| `Q` / `R` / `F`                  | Use health vial / mana cell / overdrive core                              |
+| `E`                              | Open a nearby chest or hack a nearby tower                                |
+| `I`                              | Open or close the Arsenal inventory                                       |
+| `K`                              | Open or close the skill tree                                              |
+| `Escape`                         | Pause, resume, or close an open panel                                     |
 
 Spell casting uses mana and cooldowns. Consumables must be available in your inventory. The game also displays the controls and interaction prompts in the HUD.
 
@@ -110,6 +110,17 @@ bun run preview
 ```
 
 Vite's preview server prints the local URL when it starts.
+
+## Formatting
+
+Format source and configuration files with Prettier:
+
+```sh
+bun run format
+bun run format:check
+```
+
+The equivalent npm commands are `npm run format` and `npm run format:check`.
 
 ## Saving and browser data
 

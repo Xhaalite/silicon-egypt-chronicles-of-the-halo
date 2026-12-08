@@ -39,7 +39,14 @@ export function createWorldTextures(maxAnisotropy: number): WorldTextures {
     sCtx.fillRect(x, y, 2, 1.5);
   }
 
-  const drawTrace = (x1: number, y1: number, x2: number, y2: number, color: string, width: number) => {
+  const drawTrace = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: string,
+    width: number,
+  ) => {
     sCtx.strokeStyle = color;
     sCtx.lineWidth = width;
     sCtx.beginPath();
@@ -148,7 +155,8 @@ export function createWorldTextures(maxAnisotropy: number): WorldTextures {
     for (let row = 20; row < 512; row += 24) {
       const bit = Math.random() > 0.5 ? '1' : '0';
       const alpha = 0.28 + Math.random() * 0.7;
-      bCtx.fillStyle = Math.random() > 0.85 ? `rgba(255, 228, 230, ${alpha})` : `rgba(255, 110, 130, ${alpha})`;
+      bCtx.fillStyle =
+        Math.random() > 0.85 ? `rgba(255, 228, 230, ${alpha})` : `rgba(255, 110, 130, ${alpha})`;
       bCtx.fillText(bit, col, row);
     }
   }

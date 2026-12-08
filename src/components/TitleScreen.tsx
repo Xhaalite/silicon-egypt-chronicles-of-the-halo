@@ -77,13 +77,27 @@ export function TitleScreen({
         {/* Bespoke inline SVG Divider & Emblem */}
         <svg viewBox="0 0 360 22" className="w-72 h-5 mb-5" aria-hidden="true">
           <line x1="0" y1="11" x2="148" y2="11" stroke="rgba(34,211,238,0.45)" strokeWidth="1.5" />
-          <polygon points="180,2 192,11 180,20 168,11" fill="none" stroke="#fbbf24" strokeWidth="1.8" />
+          <polygon
+            points="180,2 192,11 180,20 168,11"
+            fill="none"
+            stroke="#fbbf24"
+            strokeWidth="1.8"
+          />
           <circle cx="180" cy="11" r="3" fill="#22d3ee" />
-          <line x1="212" y1="11" x2="360" y2="11" stroke="rgba(245,158,11,0.45)" strokeWidth="1.5" />
+          <line
+            x1="212"
+            y1="11"
+            x2="360"
+            y2="11"
+            stroke="rgba(245,158,11,0.45)"
+            strokeWidth="1.5"
+          />
         </svg>
 
         <p className="text-sm md:text-base text-slate-300 leading-relaxed mb-7 max-w-md">
-          How long can you survive? Master staff and sword combos, fire pulse guns, or equip Hex Hacker mode to breach enemy and tower systems. Shatter the Crimson Rift legions with arcane spells and forged relics. Activate your halo power to turn the tide of battle!
+          How long can you survive? Master staff and sword combos, fire pulse guns, or equip Hex
+          Hacker mode to breach enemy and tower systems. Shatter the Crimson Rift legions with
+          arcane spells and forged relics. Activate your halo power to turn the tide of battle!
         </p>
 
         <label className="mb-3 flex max-w-sm items-center gap-3 text-xs text-slate-300">
@@ -147,14 +161,18 @@ export function TitleScreen({
         <div className="mt-5 max-w-md rounded-xl border border-slate-700/80 bg-[#090e1a]/90 p-4">
           {showScores ? (
             <>
-              <h2 className="font-display text-lg font-bold text-amber-200 mb-3">Hall of Champions</h2>
+              <h2 className="font-display text-lg font-bold text-amber-200 mb-3">
+                Hall of Champions
+              </h2>
               {highScores.length === 0 ? (
                 <p className="text-sm text-slate-400">No completed runs yet.</p>
               ) : (
                 <ol className="space-y-2">
                   {highScores.slice(0, 10).map((entry, index) => (
                     <li key={entry.id} className="flex justify-between gap-4 text-sm">
-                      <span className="text-slate-200">{index + 1}. {entry.name}</span>
+                      <span className="text-slate-200">
+                        {index + 1}. {entry.name}
+                      </span>
                       <span className="font-mono-num text-cyan-300">{entry.score}</span>
                       <span className="text-slate-400">Wave {entry.wave}</span>
                     </li>
@@ -164,16 +182,25 @@ export function TitleScreen({
             </>
           ) : (
             <>
-              <h2 className="font-display text-lg font-bold text-cyan-200 mb-3">Saved Adventures</h2>
+              <h2 className="font-display text-lg font-bold text-cyan-200 mb-3">
+                Saved Adventures
+              </h2>
               {saves.length === 0 ? (
-                <p className="text-sm text-slate-400">No saved adventures yet. A checkpoint is created automatically as you play.</p>
+                <p className="text-sm text-slate-400">
+                  No saved adventures yet. A checkpoint is created automatically as you play.
+                </p>
               ) : (
-                <ul aria-label="Saved adventures" className="max-h-64 space-y-2 overflow-y-auto pr-2 custom-scroll">
+                <ul
+                  aria-label="Saved adventures"
+                  className="max-h-64 space-y-2 overflow-y-auto pr-2 custom-scroll"
+                >
                   {saves.map((save) => (
                     <li key={save.id} className="flex items-center justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block truncate text-sm text-slate-100">{save.name}</span>
-                        <span className="text-xs text-slate-400">Wave {save.wave} · Score {save.score}</span>
+                        <span className="text-xs text-slate-400">
+                          Wave {save.wave} · Score {save.score}
+                        </span>
                       </span>
                       <button
                         type="button"
@@ -193,7 +220,8 @@ export function TitleScreen({
 
       {/* Single flat control-hint line */}
       <div className="text-xs text-slate-300/90 tracking-wide">
-        WASD Move · Click / J Staff Combo · 1–4 Magic · Space Dash · Q / R / F Items · I Gear · K Skills · Esc Pause
+        WASD Move · Click / J Staff Combo · 1–4 Magic · Space Dash · Q / R / F Items · I Gear · K
+        Skills · Esc Pause
       </div>
     </div>
   );

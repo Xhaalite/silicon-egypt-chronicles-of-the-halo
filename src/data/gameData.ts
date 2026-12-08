@@ -13,11 +13,29 @@ import type {
 
 export const PLAYER_PORTRAIT_URL = '/assets/aistudio/princessofsiliconegypt_9ab06250.jpeg';
 
-export const RARITY_COLORS: Record<ItemRarity, { label: string; border: string; text: string; hex: number }> = {
-  common: { label: 'Standard', border: 'border-slate-500/50', text: 'text-slate-200', hex: 0x94a3b8 },
+export const RARITY_COLORS: Record<
+  ItemRarity,
+  { label: string; border: string; text: string; hex: number }
+> = {
+  common: {
+    label: 'Standard',
+    border: 'border-slate-500/50',
+    text: 'text-slate-200',
+    hex: 0x94a3b8,
+  },
   rare: { label: 'Arc-Forged', border: 'border-cyan-400/70', text: 'text-cyan-300', hex: 0x22d3ee },
-  epic: { label: 'Solar-Core', border: 'border-amber-400/80', text: 'text-amber-300', hex: 0xf59e0b },
-  mythic: { label: 'Pharaoh-Grade', border: 'border-rose-400/90', text: 'text-rose-300', hex: 0xf43f5e },
+  epic: {
+    label: 'Solar-Core',
+    border: 'border-amber-400/80',
+    text: 'text-amber-300',
+    hex: 0xf59e0b,
+  },
+  mythic: {
+    label: 'Pharaoh-Grade',
+    border: 'border-rose-400/90',
+    text: 'text-rose-300',
+    hex: 0xf43f5e,
+  },
 };
 
 export const SPELL_DEFS: SpellDef[] = [
@@ -256,7 +274,13 @@ const SLOT_BASE_NAMES: Record<ItemSlot, string[]> = {
 const WEAPON_BASE_NAMES: Record<WeaponType, string[]> = {
   staff: ['Trident Halberd', 'Obelisk Glaive', 'Silicon Scepter', 'Helios Pike', 'Rift Lance'],
   sword: ['Sunsteel Saber', 'Pharaoh Edge', 'Nileglass Katana', 'Rift-Cleaver', 'Ankhblade'],
-  gun: ['Nile Pulse Repeater', 'Scarab Handcannon', 'Suncoil Blaster', 'Riftline Carbine', 'Apex Railcaster'],
+  gun: [
+    'Nile Pulse Repeater',
+    'Scarab Handcannon',
+    'Suncoil Blaster',
+    'Riftline Carbine',
+    'Apex Railcaster',
+  ],
   hex_hacker: ['Hex Hacker Laptop', 'Blacksite Cipher Deck', 'Pharaoh Rootkit Terminal'],
 };
 
@@ -362,7 +386,8 @@ export function createInitialProgress(): PlayerProgressState {
         rarity: 'epic',
         level: 0,
         stats: { attack: 14, spellPower: 28, cooldownHaste: 0.04 },
-        flavor: 'A black ops laptop loaded with spectral intrusion tools for enemy and tower systems.',
+        flavor:
+          'A black ops laptop loaded with spectral intrusion tools for enemy and tower systems.',
       },
     ],
     consumables: {
@@ -405,10 +430,14 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
   if (slot === 'staff') {
     if (weaponType === 'sword') {
       stats.attack = Math.round((25 + Math.random() * 10) * mult);
-      stats.critChance = Number(Math.min(0.3, (0.06 + Math.random() * 0.08) * (mult * 0.7)).toFixed(2));
+      stats.critChance = Number(
+        Math.min(0.3, (0.06 + Math.random() * 0.08) * (mult * 0.7)).toFixed(2),
+      );
     } else if (weaponType === 'gun') {
       stats.attack = Math.round((18 + Math.random() * 8) * mult);
-      stats.critChance = Number(Math.min(0.32, (0.08 + Math.random() * 0.1) * (mult * 0.7)).toFixed(2));
+      stats.critChance = Number(
+        Math.min(0.32, (0.08 + Math.random() * 0.1) * (mult * 0.7)).toFixed(2),
+      );
     } else if (weaponType === 'hex_hacker') {
       stats.attack = Math.round((12 + Math.random() * 6) * mult);
       stats.spellPower = Math.round((20 + Math.random() * 10) * mult);
@@ -416,7 +445,9 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
     } else {
       stats.attack = Math.round((20 + Math.random() * 8) * mult);
       stats.spellPower = Math.round((10 + Math.random() * 6) * mult);
-      stats.critChance = Number(Math.min(0.28, (0.04 + Math.random() * 0.06) * (mult * 0.7)).toFixed(2));
+      stats.critChance = Number(
+        Math.min(0.28, (0.04 + Math.random() * 0.06) * (mult * 0.7)).toFixed(2),
+      );
     }
   } else if (slot === 'cloak') {
     stats.maxHp = Math.round((40 + Math.random() * 18) * mult);
@@ -454,9 +485,8 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
   }
 
   const prefixList = PREFIXES[rarity];
-  const baseList = slot === 'staff'
-    ? WEAPON_BASE_NAMES[weaponType ?? 'staff']
-    : SLOT_BASE_NAMES[slot];
+  const baseList =
+    slot === 'staff' ? WEAPON_BASE_NAMES[weaponType ?? 'staff'] : SLOT_BASE_NAMES[slot];
   const name = `${prefixList[Math.floor(Math.random() * prefixList.length)]} ${
     baseList[Math.floor(Math.random() * baseList.length)]
   }`;
@@ -476,12 +506,14 @@ export function generateLootItem(wave: number, forcedRarity?: ItemRarity): GearI
 }
 
 export function getUpgradeCost(item: GearItem): number {
-  const rarityBase = item.rarity === 'mythic' ? 35 : item.rarity === 'epic' ? 25 : item.rarity === 'rare' ? 18 : 12;
+  const rarityBase =
+    item.rarity === 'mythic' ? 35 : item.rarity === 'epic' ? 25 : item.rarity === 'rare' ? 18 : 12;
   return Math.round(rarityBase * (item.level + 1));
 }
 
 export function getSalvageValue(item: GearItem): number {
-  const rarityBase = item.rarity === 'mythic' ? 30 : item.rarity === 'epic' ? 20 : item.rarity === 'rare' ? 12 : 6;
+  const rarityBase =
+    item.rarity === 'mythic' ? 30 : item.rarity === 'epic' ? 20 : item.rarity === 'rare' ? 12 : 6;
   return rarityBase + item.level * 10;
 }
 
@@ -493,7 +525,9 @@ export function getEffectiveItemStats(item: GearItem): GearItem['stats'] {
     maxHp: item.stats.maxHp ? Math.round(item.stats.maxHp * scale) : undefined,
     maxMana: item.stats.maxMana ? Math.round(item.stats.maxMana * scale) : undefined,
     armor: item.stats.armor ? Math.round(item.stats.armor * scale) : undefined,
-    critChance: item.stats.critChance ? Number(Math.min(0.45, item.stats.critChance * (1 + item.level * 0.08)).toFixed(2)) : undefined,
+    critChance: item.stats.critChance
+      ? Number(Math.min(0.45, item.stats.critChance * (1 + item.level * 0.08)).toFixed(2))
+      : undefined,
     moveSpeed: item.stats.moveSpeed,
     cooldownHaste: item.stats.cooldownHaste,
   };

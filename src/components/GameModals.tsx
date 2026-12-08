@@ -81,9 +81,7 @@ export function GameModals({
 
         {phase === 'gameover' && (
           <>
-            <h2 className="font-display text-2xl font-bold text-rose-400 mb-2">
-              Halo Shattered
-            </h2>
+            <h2 className="font-display text-2xl font-bold text-rose-400 mb-2">Halo Shattered</h2>
             <p className="text-sm text-slate-300 mb-5">
               Fell on Wave {hud.wave} with {hud.kills} enemies defeated and {hud.score} points.
             </p>

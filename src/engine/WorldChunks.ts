@@ -148,14 +148,22 @@ export class WorldChunks {
     const rockCount = 7 + Math.floor(random() * 7);
     const crystalCount = 2 + Math.floor(random() * 4);
     const rocks = new THREE.InstancedMesh(this.rockGeometry, this.rockMaterial, rockCount);
-    const crystals = new THREE.InstancedMesh(this.crystalGeometry, this.crystalMaterial, crystalCount);
+    const crystals = new THREE.InstancedMesh(
+      this.crystalGeometry,
+      this.crystalMaterial,
+      crystalCount,
+    );
     const dummy = new THREE.Object3D();
 
     for (let i = 0; i < rockCount; i++) {
       const x = (random() - 0.5) * CHUNK_SIZE;
       const z = (random() - 0.5) * CHUNK_SIZE;
       const scale = 0.45 + random() * 0.9;
-      dummy.position.set(x, groundHeightAt(chunkX * CHUNK_SIZE + x, chunkZ * CHUNK_SIZE + z) + scale * 0.48, z);
+      dummy.position.set(
+        x,
+        groundHeightAt(chunkX * CHUNK_SIZE + x, chunkZ * CHUNK_SIZE + z) + scale * 0.48,
+        z,
+      );
       dummy.rotation.set(random() * 0.6, random() * Math.PI * 2, random() * 0.4);
       dummy.scale.set(scale * 1.15, scale * 0.75, scale);
       dummy.updateMatrix();
@@ -166,7 +174,11 @@ export class WorldChunks {
       const x = (random() - 0.5) * CHUNK_SIZE;
       const z = (random() - 0.5) * CHUNK_SIZE;
       const scale = 0.5 + random() * 0.65;
-      dummy.position.set(x, groundHeightAt(chunkX * CHUNK_SIZE + x, chunkZ * CHUNK_SIZE + z) + scale, z);
+      dummy.position.set(
+        x,
+        groundHeightAt(chunkX * CHUNK_SIZE + x, chunkZ * CHUNK_SIZE + z) + scale,
+        z,
+      );
       dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.18);
       dummy.scale.set(scale * 0.8, scale, scale * 0.8);
       dummy.updateMatrix();

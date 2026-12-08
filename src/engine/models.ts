@@ -5,9 +5,7 @@ import type { WorldTextures } from './textures';
 export function groundHeightAt(x: number, z: number): number {
   const dist = Math.hypot(x, z);
   const blend = THREE.MathUtils.smoothstep(dist, 16, 46);
-  const dune =
-    Math.sin(x * 0.085) * Math.cos(z * 0.075) * 1.25 +
-    Math.sin((x + z) * 0.045) * 0.9;
+  const dune = Math.sin(x * 0.085) * Math.cos(z * 0.075) * 1.25 + Math.sin((x + z) * 0.045) * 0.9;
   let height = blend * dune;
 
   const flatten = (distance: number, radius: number, feather: number) => {
@@ -137,11 +135,31 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
   root.add(bodyPivot);
 
   // Palette matching attached character artwork
-  const matRobe = new THREE.MeshStandardMaterial({ color: 0x8b7762, roughness: 0.84, metalness: 0.05 });
-  const matRobeDark = new THREE.MeshStandardMaterial({ color: 0x5c4d3e, roughness: 0.88, metalness: 0.06 });
-  const matLeather = new THREE.MeshStandardMaterial({ color: 0x2d241e, roughness: 0.65, metalness: 0.18 });
-  const matMetal = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.28, metalness: 0.85 });
-  const matSkin = new THREE.MeshStandardMaterial({ color: 0xefc0a0, roughness: 0.52, metalness: 0.03 });
+  const matRobe = new THREE.MeshStandardMaterial({
+    color: 0x8b7762,
+    roughness: 0.84,
+    metalness: 0.05,
+  });
+  const matRobeDark = new THREE.MeshStandardMaterial({
+    color: 0x5c4d3e,
+    roughness: 0.88,
+    metalness: 0.06,
+  });
+  const matLeather = new THREE.MeshStandardMaterial({
+    color: 0x2d241e,
+    roughness: 0.65,
+    metalness: 0.18,
+  });
+  const matMetal = new THREE.MeshStandardMaterial({
+    color: 0x4b5563,
+    roughness: 0.28,
+    metalness: 0.85,
+  });
+  const matSkin = new THREE.MeshStandardMaterial({
+    color: 0xefc0a0,
+    roughness: 0.52,
+    metalness: 0.03,
+  });
   const matHair = new THREE.MeshStandardMaterial({
     color: 0xf97316,
     emissive: 0x9a3412,
@@ -259,7 +277,10 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
     new THREE.Vector3(-0.18, 0.78, 0.22),
     new THREE.Vector3(0.08, 0.96, 0.25),
   ]);
-  const cableMesh = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 12, 0.014, 6, false), matWireGreen);
+  const cableMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(cableCurve, 12, 0.014, 6, false),
+    matWireGreen,
+  );
   bodyPivot.add(cableMesh);
 
   // Flowing Asymmetrical Desert Cloak
@@ -324,10 +345,26 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
 
   // Swept Side-Parted Curved Bangs framing forehead (leaving eyes open and visible!)
   const bangCurves = [
-    [new THREE.Vector3(0.0, 0.18, 0.14), new THREE.Vector3(-0.08, 0.14, 0.19), new THREE.Vector3(-0.16, 0.04, 0.15)],
-    [new THREE.Vector3(0.02, 0.18, 0.14), new THREE.Vector3(0.09, 0.14, 0.19), new THREE.Vector3(0.16, 0.04, 0.15)],
-    [new THREE.Vector3(-0.03, 0.19, 0.12), new THREE.Vector3(-0.04, 0.12, 0.195), new THREE.Vector3(-0.09, 0.075, 0.19)],
-    [new THREE.Vector3(0.03, 0.19, 0.12), new THREE.Vector3(0.05, 0.12, 0.195), new THREE.Vector3(0.1, 0.075, 0.19)],
+    [
+      new THREE.Vector3(0.0, 0.18, 0.14),
+      new THREE.Vector3(-0.08, 0.14, 0.19),
+      new THREE.Vector3(-0.16, 0.04, 0.15),
+    ],
+    [
+      new THREE.Vector3(0.02, 0.18, 0.14),
+      new THREE.Vector3(0.09, 0.14, 0.19),
+      new THREE.Vector3(0.16, 0.04, 0.15),
+    ],
+    [
+      new THREE.Vector3(-0.03, 0.19, 0.12),
+      new THREE.Vector3(-0.04, 0.12, 0.195),
+      new THREE.Vector3(-0.09, 0.075, 0.19),
+    ],
+    [
+      new THREE.Vector3(0.03, 0.19, 0.12),
+      new THREE.Vector3(0.05, 0.12, 0.195),
+      new THREE.Vector3(0.1, 0.075, 0.19),
+    ],
   ];
   for (const pts of bangCurves) {
     const curve = new THREE.CatmullRomCurve3(pts);
@@ -342,7 +379,10 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
       new THREE.Vector3(side * 0.195, -0.02, 0.09),
       new THREE.Vector3(side * 0.175, -0.19, 0.06),
     ]);
-    const sideLock = new THREE.Mesh(new THREE.TubeGeometry(sideCurve, 10, 0.034, 7, false), matHair);
+    const sideLock = new THREE.Mesh(
+      new THREE.TubeGeometry(sideCurve, 10, 0.034, 7, false),
+      matHair,
+    );
     headPivot.add(sideLock);
   }
 
@@ -356,7 +396,10 @@ export function buildPlayerModel(textures: WorldTextures): PlayerRig {
       new THREE.Vector3(h * 0.095, -0.14, -0.14 - (2 - Math.abs(h)) * 0.03),
       new THREE.Vector3(h * 0.13, -0.4, -0.22 - (2 - Math.abs(h)) * 0.04),
     ]);
-    const maneMesh = new THREE.Mesh(new THREE.TubeGeometry(maneCurve, 12, 0.048 - Math.abs(h) * 0.006, 8, false), matHair);
+    const maneMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(maneCurve, 12, 0.048 - Math.abs(h) * 0.006, 8, false),
+      matHair,
+    );
     maneMesh.castShadow = true;
     hairTail.add(maneMesh);
   }
@@ -656,7 +699,11 @@ export function buildEnemyModel(kind: EnemyKind, textures: WorldTextures): Enemy
   };
 
   if (kind === 'scarab') {
-    const carapaceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.85 });
+    const carapaceMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.3,
+      metalness: 0.85,
+    });
     const eyeMat = new THREE.MeshStandardMaterial({
       color: 0xf43f5e,
       emissive: 0xe11d48,
@@ -689,8 +736,16 @@ export function buildEnemyModel(kind: EnemyKind, textures: WorldTextures): Enemy
     }
     body.add(weaponPivot);
   } else if (kind === 'stalker') {
-    const armorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.72 });
-    const shroudMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85, metalness: 0.08 });
+    const armorMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.45,
+      metalness: 0.72,
+    });
+    const shroudMat = new THREE.MeshStandardMaterial({
+      color: 0x292524,
+      roughness: 0.85,
+      metalness: 0.08,
+    });
     const crimsonMat = new THREE.MeshStandardMaterial({
       color: 0xfb7185,
       emissive: 0xe11d48,
@@ -725,8 +780,16 @@ export function buildEnemyModel(kind: EnemyKind, textures: WorldTextures): Enemy
     blade.rotation.x = Math.PI * 0.36;
     weaponPivot.add(blade);
   } else if (kind === 'wraith') {
-    const obMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.25, metalness: 0.88 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22, metalness: 0.92 });
+    const obMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1b4b,
+      roughness: 0.25,
+      metalness: 0.88,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.22,
+      metalness: 0.92,
+    });
     const orbMat = new THREE.MeshStandardMaterial({
       color: 0xf43f5e,
       emissive: 0xf43f5e,
@@ -754,8 +817,16 @@ export function buildEnemyModel(kind: EnemyKind, textures: WorldTextures): Enemy
 
     body.add(weaponPivot);
   } else {
-    const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.9 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.92 });
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.25,
+      metalness: 0.9,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      roughness: 0.22,
+      metalness: 0.92,
+    });
     const coreMat = new THREE.MeshStandardMaterial({
       color: 0xf43f5e,
       emissive: 0xe11d48,
@@ -899,7 +970,11 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     nexusGroup.add(walkway);
 
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 17.5), cyanGlowMat);
-    rail.position.set(Math.sin(ang) * 16 + Math.cos(ang) * 1.55, 0.13, Math.cos(ang) * 16 - Math.sin(ang) * 1.55);
+    rail.position.set(
+      Math.sin(ang) * 16 + Math.cos(ang) * 1.55,
+      0.13,
+      Math.cos(ang) * 16 - Math.sin(ang) * 1.55,
+    );
     rail.rotation.y = ang;
     nexusGroup.add(rail);
   }
@@ -989,10 +1064,7 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
   oasisPool.position.y = 0.05;
   oasisGroup.add(oasisPool);
 
-  const oasisPad = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.2, 4.8, 0.24, 16),
-    darkMetalMat,
-  );
+  const oasisPad = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 0.24, 16), darkMetalMat);
   oasisPad.position.y = 0.12;
   oasisPad.receiveShadow = true;
   oasisGroup.add(oasisPad);
@@ -1014,10 +1086,38 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     z: number;
     color: number;
   }> = [
-    { id: 'soul-tap', name: 'Soul Tap Tower', effect: 'life_leech', x: 16, z: -16, color: 0xf472b6 },
-    { id: 'biofeedback', name: 'Biofeedback Tower', effect: 'rapid_regen', x: 16, z: 16, color: 0x34d399 },
-    { id: 'arc-node', name: 'Arc Node Tower', effect: 'chain_lightning', x: -16, z: 16, color: 0xa78bfa },
-    { id: 'overclock', name: 'Overclock Tower', effect: 'overclock', x: -16, z: -16, color: 0xfbbf24 },
+    {
+      id: 'soul-tap',
+      name: 'Soul Tap Tower',
+      effect: 'life_leech',
+      x: 16,
+      z: -16,
+      color: 0xf472b6,
+    },
+    {
+      id: 'biofeedback',
+      name: 'Biofeedback Tower',
+      effect: 'rapid_regen',
+      x: 16,
+      z: 16,
+      color: 0x34d399,
+    },
+    {
+      id: 'arc-node',
+      name: 'Arc Node Tower',
+      effect: 'chain_lightning',
+      x: -16,
+      z: 16,
+      color: 0xa78bfa,
+    },
+    {
+      id: 'overclock',
+      name: 'Overclock Tower',
+      effect: 'overclock',
+      x: -16,
+      z: -16,
+      color: 0xfbbf24,
+    },
   ];
   hackTowerDefs.forEach((definition) => {
     const position = new THREE.Vector3(
@@ -1138,7 +1238,10 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     const dist = 6.2;
     const sx = Math.cos(ang) * dist;
     const sz = Math.sin(ang) * dist;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.2 + (i % 3) * 1.4, 5), crimsonShardMat);
+    const spire = new THREE.Mesh(
+      new THREE.ConeGeometry(0.9, 4.2 + (i % 3) * 1.4, 5),
+      crimsonShardMat,
+    );
     spire.position.set(sx, 2.0, sz);
     spire.rotation.z = Math.cos(ang) * 0.22;
     spire.rotation.x = -Math.sin(ang) * 0.22;
@@ -1229,7 +1332,11 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
     roughness: 0.18,
     metalness: 0.9,
   });
-  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.55, metalness: 0.65 });
+  const plinthMat = new THREE.MeshStandardMaterial({
+    color: 0x1f2937,
+    roughness: 0.55,
+    metalness: 0.65,
+  });
 
   for (let i = 0; i < 10; i++) {
     const angle = (i / 10) * Math.PI * 2 + 0.18;
@@ -1304,7 +1411,11 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
 
   // 11. Instanced Basalt Rock Outcrops around outer dunes
   const rockGeo = new THREE.DodecahedronGeometry(1.4, 0);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x282321, roughness: 0.88, metalness: 0.15 });
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0x282321,
+    roughness: 0.88,
+    metalness: 0.15,
+  });
   const rockCount = 28;
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
   const dummy = new THREE.Object3D();
@@ -1328,13 +1439,21 @@ export function buildWorldEnvironment(scene: THREE.Scene, textures: WorldTexture
   // 12. Ancient Data-Chests placed at each distinct landmark
   const chestLocations: Array<[number, number]> = [
     [-28, -16], // West Crimson Rift
-    [22, 22],   // Southeast Ruins
-    [0, -24],   // North Tech-Pyramid Courtyard
-    [0, 32],    // South Temple Altar
+    [22, 22], // Southeast Ruins
+    [0, -24], // North Tech-Pyramid Courtyard
+    [0, 32], // South Temple Altar
   ];
   const chests: WorldProps['chests'] = [];
-  const chestBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.82 });
-  const chestGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.92 });
+  const chestBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.35,
+    metalness: 0.82,
+  });
+  const chestGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    roughness: 0.25,
+    metalness: 0.92,
+  });
 
   chestLocations.forEach(([cx, cz], idx) => {
     const cy = groundHeightAt(cx, cz);
@@ -1461,7 +1580,11 @@ export function regenerateArenaLayout(scene: THREE.Scene, world: WorldProps): vo
 
   const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
   const crystalGeometry = new THREE.ConeGeometry(0.72, 2.4, 5);
-  const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x282321, roughness: 0.88, metalness: 0.15 });
+  const rockMaterial = new THREE.MeshStandardMaterial({
+    color: 0x282321,
+    roughness: 0.88,
+    metalness: 0.15,
+  });
   const crystalMaterial = new THREE.MeshStandardMaterial({
     color: 0x8b5e3c,
     emissive: 0x78350f,
@@ -1489,7 +1612,8 @@ export function regenerateArenaLayout(scene: THREE.Scene, world: WorldProps): vo
         radius: 1.0 + Math.random() * 0.65,
       };
       const overlapsSafeZone = safeZones.some(
-        (zone) => Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < candidate.radius + zone.radius,
+        (zone) =>
+          Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < candidate.radius + zone.radius,
       );
       const overlapsObstacle = world.obstacles.some(
         (obstacle) =>
