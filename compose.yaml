@@ -1,3 +1,5 @@
+name: silicon-egypt-chronicles-of-the-halo
+
 services:
   app:
     build:
